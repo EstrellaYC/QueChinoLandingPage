@@ -107,7 +107,7 @@ export default function Hero() {
 
             <div ref={subtitleRef} className="mb-8">
               <p className="text-base sm:text-lg max-w-md mx-auto lg:mx-0" style={{ color: '#503733cc' }}>
-                Soy Báimù. Aprendí mandarín en México y hoy te enseño con las conversaciones que grabo en China. Ya somos más de <span className="font-bold" style={{ color: '#834b41' }}>150,000 LaChinos</span>.
+                Soy Báimù. Aprendí mandarín en México y hoy te enseño con las <span className="font-bold" style={{ color: '#834b41' }}>conversaciones que grabo en China</span>.
               </p>
             </div>
 
@@ -117,7 +117,7 @@ export default function Hero() {
                 className="group px-6 py-3 text-white font-bold rounded-full transition-all duration-300 hover:shadow-xl hover:scale-105 flex items-center justify-center gap-2 text-sm sm:text-base"
                 style={{ backgroundColor: '#834b41' }}
               >
-                Clase de prueba gratis
+                Clase de prueba individual
                 <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:translate-x-1" />
               </button>
               <a
@@ -129,7 +129,7 @@ export default function Hero() {
                 className="px-6 py-3 bg-white font-bold rounded-full transition-all duration-300 hover:shadow-lg flex items-center justify-center text-sm sm:text-base"
                 style={{ color: '#503733' }}
               >
-                Conoce mi historia
+                Conócenos
               </a>
             </div>
           </div>
@@ -140,7 +140,7 @@ export default function Hero() {
               <img
                 ref={mascotRef}
                 src="/mascot.png"
-                alt="¡QuéChino! Mascot"
+                alt="Baimumu, la mascota de ¡QuéChino!"
                 className="relative z-10 w-full max-w-sm sm:max-w-md lg:max-w-lg xl:max-w-xl h-auto drop-shadow-2xl"
               />
             </div>

@@ -71,7 +71,7 @@ const classTax=()=>config.taxMode==='inclusive'?T('Los precios de las clases y l
 const corporateTax=()=>T('En las cotizaciones de interpretación corporativa, el IVA aplicable se suma a los honorarios y se desglosa por separado.','For corporate interpreting, applicable VAT is added to the fee and shown separately on the quote.','企业口译报价不含增值税，适用的增值税将另行列明并加收。')
 function quote(type){
  const interpreting=['online','site'].includes(type)
- const request=type==='trial'?T('Clase de prueba','Trial lesson','试听课'):products()[type]
+ const request=type==='trial'?T('Clase de prueba individual','Private trial lesson','一对一试听课'):products()[type]
  const topic=interpreting||['fair','trip','shop'].includes(type)?request:request+' · '+subjectName(subject)+' · '+(tariff()?.currency.toUpperCase()||market().toUpperCase())
  const fees=tariff()
  const details=fees&&type==='trial'?min(30)+' · '+amount(fees.trial):fees&&type==='advice'?min(60)+' · '+amount(fees.mentoring):''
@@ -116,7 +116,7 @@ function drawRates(){
   ${config.commercial?`<button type="button" class="avail-open" data-act="availability" aria-haspopup="dialog">${i('date',20)}<span>${T('Ver horarios disponibles','Check available times','查看可预约时段')}</span>${i('arrow',18)}</button>`:''}
   <a class="try-booking" href="${portalUrl()}#guia">${i('play',17)}${T('Practica cómo reservar una clase','Try booking a lesson','模拟预约一节课')}</a>
   ${Object.entries(fees.plans).map(([n,t])=>row(n,t)).join('')}
-  ${btn('quote:trial',T('Clase de prueba','Trial lesson','试听课')+' · '+min(30)+' · '+amount(fees.trial),'link','up')}
+  ${btn('quote:trial',T('Prueba individual','Private trial','一对一试听课')+' · '+min(30)+' · '+amount(fees.trial),'link','up')}
  </div>
  <div class="group-sheet ink">
   ${eyebrow(T('Grupos de 6 a 8','Groups of 6–8','6 至 8 人小班')+' · '+min(60))}
@@ -143,7 +143,7 @@ function interpretingRates(){
  '以上为每位口译员的费用，适用的增值税另行列明并加收。线上交传 2 小时起订（3,000 墨西哥比索或 1,020 元）。远程同传按会议口译标准计费，总价根据时长、专业领域及译员人数确定。机票、住宿、差旅和设备费用另计。')}</p></details>`
 }
 function creator(){
- return `<section class="wrap creator">
+ return `<section id="colaboraciones" class="wrap creator">
  <div>${eyebrow('BAIMU 白暮 · '+T('Colaboraciones','Collaborations','品牌合作'))}
   <h2>${T('China, contada desde México.','China through a Mexican lens.','从墨西哥看中国。')}</h2>
   <p>${T('Hago entrevistas en mandarín y documentales de viaje. He creado contenido para DiDi en Xiaohongshu y CRRC en Instagram. Con Jetour Ecuador participé frente a cámara y en la dirección creativa.',
@@ -152,9 +152,8 @@ function creator(){
   <a class="link" href="mailto:baimuxd@gmail.com">baimuxd@gmail.com ${i('up',17)}</a>
  </div>
  <div class="views">
-  <div><b>Instagram</b><strong>${T('10.13 M','10.13 M','1,013 万')}</strong><small>${T('30 sep – 29 oct 2026','Sep 30 – Oct 29, 2026','2026 年 9 月 30 日至 10 月 29 日')}</small></div>
-  <div><b>TikTok</b><strong>${T('5.3 M','5.3 M','530 万')}</strong><small>${T('2 – 29 oct 2026','Oct 2–29, 2026','2026 年 10 月 2 日至 29 日')}</small></div>
-  <p>${T('Reproducciones totales por plataforma. Una persona puede generar varias vistas.','Total video views by platform, including repeat views.','各平台视频总播放量，包含重复观看。')}</p>
+  <div><strong>${T("2M+","2M+","200 万+")}</strong><b>${T("vistas promedio al mes en short form","average monthly views on short-form videos","短视频月均播放量")}</b></div>
+  <a class="btn" href="/baimu/media-kit.html?lang=${lang}">${T("Ver media kit","View media kit","查看媒体资料")} ${i("up",19)}</a>
  </div></section>`
 }
 
@@ -198,16 +197,26 @@ function changeSlide(n){
  $('#place').innerHTML=i('pin',16)+(key==='yuyuan'?T('Yuyuan, Shanghái','Yuyuan, Shanghai','上海 · 豫园'):T('Shenzhen, China','Shenzhen, China','中国 · 深圳'))
  $('#counter').textContent='0'+(idx+1)
 }
-// Load the FAQ preview only on explicit links. Its questions stay in this tab.
+// Only load the assistant when the visitor requests it.
 const faqPreview=query.get('faq')==='1'
-let renderFaq
-function openFaqAction({action,subject:course,market:region}){
+let faq,faqLoading
+async function loadFaq(){
+ if(faq)return faq
+ faqLoading??=import('./faq-ui.js').then(({installFaq})=>{
+  faq=installFaq({T,context:()=>({config,lang,subject,market:market()}),openAction:openFaqAction})
+  return faq
+ }).finally(()=>{faqLoading=null})
+ return faqLoading
+}
+function openFaqAction({action,subject:course,market:region,count}){
+ if(action==='materials'){location.assign('/estudio.html?lang='+lang+'&subject='+course);return}
+ if(['quote:fair','quote:trip'].includes(action)){quote(action.slice(6));return}
  if(action==='support'){
   if(S.contact)location.href='mailto:'+S.contact
   return
  }
- if(['guide','portal'].includes(action)){
-  const url=new URL(portalUrl(),location.href)
+ if(['guide','portal','plan'].includes(action)){
+  const url=new URL(portalUrl(count),location.href)
   url.searchParams.set('market',region)
   url.searchParams.set('subject',course)
   if(action==='guide')url.hash='guia'
@@ -231,6 +240,21 @@ function openFaqAction({action,subject:course,market:region}){
   if(action==='rates'){$('#tarifas').scrollIntoView();return}
  }
  if(['availability','group','quote:trial','advice','courses','quiz','online','site'].includes(action))void act(action)
+}
+function family(){
+ return `<section id="familia" class="wrap family">
+ <div class="family-copy">
+  <a class="family-brand" href="../" aria-label="¡QuéChino!"><img src="../logo.png" alt="¡QuéChino!" loading="lazy" width="108" height="108"></a>
+  <h2>${T('En casa somos cuatro','The four of us','我们一家四口')}</h2>
+  <p>${T('Mi esposa, Yuchen, es de Shanghái. Ella aprendió español, yo aprendí mandarín y juntos creamos ¡QuéChino! En casa también mandan Layla, nuestra perrita, y Chester, nuestro gatito.','My wife Yuchen is from Shanghai. She learned Spanish, I learned Mandarin, and together we started ¡QuéChino! At home, Layla, our dog, and Chester, our cat, have the final say.','我太太 Yuchen 来自上海。她学西班牙语，我学中文，我们一起创办了 ¡QuéChino! 家里还有小狗 Layla 和小猫 Chester，家里的事儿它俩说了算。')}</p>
+  <p>${T('¿Y la del pizarrón? Es Baimumu. Yuchen diseñó tanto el logo de ¡QuéChino! como a esta compañera de clase. Ahora también te ayuda a elegir por dónde empezar.','Meet Baimumu, the one with the chalkboard. Yuchen designed both her and the ¡QuéChino! logo. Now Baimumu can help you choose where to start.','黑板旁边这位叫 Baimumu。她和 ¡QuéChino! 的标志都是 Yuchen 设计的。现在，她还会帮你选课。')}</p>
+  ${btn('advisor',T('Elegir con Baimumu','Choose with Baimumu','让 Baimumu 帮我选课'),'link','arrow')}
+ </div>
+ <div class="family-art">
+  <img src="../mascot.png" alt="${T('Baimumu te invita a aprender chino con ella','Baimumu invites you to learn Mandarin with her','Baimumu 邀你一起学中文')}" width="3730" height="2688" loading="lazy">
+  <details><summary>${T('El expediente secreto de Baimumu','Baimumu’s secret file','Baimumu 的秘密档案')} ${i('plus',18)}</summary>
+  <p>${T('Mide tres cocos apilados. Le encantan los esquites con chile. Si tu maleta pesa de más, revisa bien antes de irte al aeropuerto. Se cuela para viajar de polizón.','She’s three coconuts tall and loves Mexican street corn with chili. If your suitcase feels heavy on the way to the airport, check inside. She loves to stow away.','她有三个椰子叠起来那么高，最爱吃加辣的墨西哥玉米粒。去机场前要是发现箱子变重了，记得看看她是不是又躲进去蹭旅行了。')}</p></details>
+ </div></section>`
 }
 function landing(){
  document.documentElement.lang=lang==='zh'?'zh-Hans':lang
@@ -261,7 +285,7 @@ function landing(){
  <div class="caption"><span lang="zh">你好</span><b></b>${T('México y China','Mexico & China','墨西哥和中国')}</div>
  <h1>${T('Chino para la','Mandarin for','学外语')}<br><em>${T('vida real.','real life.','用在生活里。')}</em></h1>
  <p>${e(S.intro[lang])}</p>
- <div class="row">${btn('classes',T('Explorar clases','Explore lessons','查看课程'))}<button data-act="clip" class="watch"><span>${i('play',16)}</span>${T('Ver clase muestra','Watch a lesson','试看课程')}</button></div>
+ <div class="row">${btn('classes',T('Explorar clases','Explore lessons','查看课程'))}<button data-act="clip" class="watch"><span>${i('play',16)}</span>${T('Ver un fragmento de clase','Watch a lesson clip','观看课堂片段')}</button></div>
  </div>
  <div class="base wrap"><div class="social">${soc()}</div><div class="slideTools">
  <span id="place"></span><span class="number"><b id="counter"></b><u></u>03</span>
@@ -274,6 +298,7 @@ function landing(){
  <h3>${title}</h3><p>${desc}</p><small id="fee-${k}">${min(k==='one'?50:60)}</small>
  ${k==='one'?studyLink('alumno',T('Elegir paquete','Choose a pack','选择课包')+i('arrow',19),'link'):
  btn(k,k==='group'?T('Solicitar lugar','Apply for a place','申请名额'):T('Pedir asesoría','Request coaching','预约辅导'),'link')}</article>`).join('')}</div>
+ <button id="baimumu" class="meet-mumu" data-act="advisor" aria-haspopup="dialog"><span class="bm-face" aria-hidden="true"></span><span><b>${T('¿Qué paquete me conviene?','Which pack fits me?','我适合哪个课包？')}</b><small>${T('Baimumu te ayuda a elegir según tu objetivo, tiempo y presupuesto.','Let Baimumu help you choose based on your goals, time and budget.','告诉 Baimumu 你的目标、时间和预算，一起选课。')}</small></span>${i('arrow',23)}</button>
  <div id="tarifas"></div>
  <div class="study-links">
  ${studyLink('alumno',i('date')+'<span><strong>'+portalName+'</strong><small>'+T('Elige 1, 4, 8 o 12 clases y reserva con tu saldo.','Choose 1, 4, 8 or 12 lessons and book with your balance.','可选 1、4、8 或 12 课时，用剩余课时预约上课。')+'</small></span>')}
@@ -306,15 +331,14 @@ function landing(){
  <p>${T('En OPPO México fui asistente e intérprete del director regional de ventas (2020–22). Después trabajé en la cadena de suministro de Huawei para Latinoamérica (2022–23).','At OPPO Mexico, I assisted and interpreted for the regional sales director (2020–22). Then I worked on Huawei’s Latin American supply chain (2022–23).','2020 至 2022 年，我在 OPPO 墨西哥担任区域销售总监助理兼口译员。随后在华为从事拉美地区的供应链工作（2022 至 2023 年）。')}</p>
  <p>${T('Hoy llevo a clase esas conversaciones que grabo en China. Y si me ves regateando un reloj en YouTube, ya sabes dónde practicar la frase.','Now I bring conversations I film in China into class. If you catch me bargaining on YouTube, you know where to practice.','现在我把在中国拍下的真实对话带进课堂。如果你在视频里看到我砍价，就来这里一起练习吧。')}</p>
  ${ext('https://www.youtube.com/watch?v=DgBJFWaOFSM',T('Cómo aprendí chino','How I learned Mandarin','我是怎么学中文的')+i('up'),'link')}</div></section>
+ ${family()}
  ${creator()}
  <footer class="ink"><div class="wrap"><div class="foot"><div class="signature"><img src="/sello.png" alt="">LACHINO.</div><div class="links">${Object.entries(S.socials).map(([k,v])=>v?ext(v,e(k)+i('up',13)):'').join('')}</div></div>
  <div class="legal">© BÁIMÙ 白暮 ${new Date().getFullYear()} ${btn('policy',T('Privacidad y condiciones','Privacy and terms','隐私与条款'),'plain',null)} ${S.contact?'<a href="mailto:'+e(S.contact)+'">'+e(S.contact)+'</a>':''}<a href="/admin">${T('Administración','Admin','管理')}</a></div></div></footer>`
  chooseSubject(subject)
  changeSlide(idx)
- if(renderFaq)renderFaq()
- else if(faqPreview)import('./faq-ui.js').then(({installFaq})=>{
-  renderFaq=installFaq({T,preview:faqPreview,context:()=>({config,lang,subject,market:market()}),openAction:openFaqAction})
- }).catch(()=>toast(T('No se pudo abrir la ayuda.','Help could not load.','帮助暂时无法打开。')))
+ if(faq)faq.render()
+ else if(faqPreview&&!location.hash)loadFaq().then(view=>view.open(query.get('plan')==='1')).catch(()=>toast(T('No se pudo abrir la ayuda.','Help could not load.','帮助暂时无法打开。')))
 }
 
 async function init(){try{config=await api('config',null,AbortSignal.timeout(5000)).catch(async()=>{const res=await fetch('/baimu/catalogo.json');return res.json()}); S=config.settings;landing();if(location.hash)setTimeout(()=>route(),10)}catch(error){app.innerHTML='<div class="loading">Báimù · '+e(errText(error))+'</div>';console.error(error)}}
@@ -337,7 +361,7 @@ function modal(title,body,kind=''){
  document.body.classList.add('locked')
  dialog.scrollTop=0;dialog.querySelector('.close').focus({preventScroll:true})
 }
-function close(){stopAvailabilityView();stopWatchingGroup?.();dialog.close();clearTimeout(poll);document.body.classList.remove('locked');dialog.innerHTML='';if(/^#(pedido\/|clip$|quiz$|group$|one$|online$|site$|advice$)/.test(location.hash))history.replaceState({},'',location.pathname+location.search)}
+function close(){stopAvailabilityView();stopWatchingGroup?.();dialog.close();clearTimeout(poll);document.body.classList.remove('locked');dialog.innerHTML='';if(/^#(pedido\/|clip$|prueba$|quiz$|group$|one$|online$|site$|advice$)/.test(location.hash))history.replaceState({},'',location.pathname+location.search)}
 dialog.addEventListener('cancel',ev=>{ev.preventDefault();close()})
 const demoText=()=>config.beta?`<div class="notice">${T('Beta privada. Usa un correo autorizado y solo tarjetas de prueba. Los avisos e invitaciones sí llegan a los buzones de prueba.','Private beta. Use an approved email and test cards only. Test inboxes will receive messages and invitations.','内部测试。请使用已获授权的邮箱和测试银行卡。测试邮箱将收到通知和邀请。')}</div>`:config.demo?`<div class="notice">${T('Simulación con horarios e importes de prueba. Usa datos ficticios. No se realizan cobros ni se envían correos o invitaciones.','Preview with simulated schedules and prices. Use sample data. No charges, emails or invitations will be sent.','演示中的时间和价格仅供测试。请使用虚构信息。不会扣款、发送邮件或邀请。')}</div>`:''
 function showBook(){
@@ -698,16 +722,18 @@ function learn(k){
 async function route(){
  const hash=location.hash.slice(1)
  if(hash.startsWith('pedido/')){try{renderOrder(await api('order',{id:hash.slice(7)}))}catch(error){toast(errText(error))}}
+ else if(hash==='prueba')quote('trial')
  else if(['quiz','clip','group','one','online','site','advice','fair','trip','hsk'].includes(hash)){
   if(hash==='hsk'){chooseSubject('zh');if($('#program').hidden)await act('hsk');else $('.syllabus').scrollIntoView()}
   else if(['fair','trip'].includes(hash)){$('#cursos').scrollIntoView()}
   else await act(hash)
- }else if(Object.hasOwn(nav(),hash)||['inicio','tarifas'].includes(hash))document.getElementById(hash).scrollIntoView()
+ }else if(Object.hasOwn(nav(),hash)||['inicio','tarifas','familia','baimumu','colaboraciones'].includes(hash))document.getElementById(hash).scrollIntoView()
 }
 async function act(value){
  const [a,k]=value.split(':')
  if(['group','advice','one','site','online','shop'].includes(a)){screen(a);return}
  switch(a){
+ case 'advisor':(await loadFaq()).open(true);break
  case 'menu':$('#nav').classList.toggle('open');$('.hamb').setAttribute('aria-expanded',$('#nav').classList.contains('open'));break
  case 'lang':
   if(!k){$('#langs').hidden=!$('#langs').hidden;$('.lang').setAttribute('aria-expanded',!$('#langs').hidden)}

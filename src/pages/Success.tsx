@@ -124,7 +124,7 @@ const Success = () => {
 
             <div className="border-t border-[#E8D5C4] pt-6">
               <h3 className="font-bold text-[#5D4037] mb-3 flex items-center gap-2">
-                <span>🎁</span> Tu Actualización Gratuita
+                <span>🎁</span> Actualización incluida en tu compra
               </h3>
               <div className="bg-[#FFF3E0] border-l-4 border-[#FF9800] p-4 rounded-r-xl">
                 <p className="text-[#5D4037] text-sm leading-relaxed">

@@ -450,8 +450,8 @@ a.plan-row:hover svg{transform:translate(2px,-2px)}
 .creator{display:grid;grid-template-columns:1fr 1fr;gap:8%;align-items:center;padding-block:clamp(50px,6vw,96px);border-top:1px solid var(--line)}
 .creator p{margin-top:17px;max-width:56ch}
 .creator .link{margin-top:14px}
-.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;border-top:4px solid var(--jade);padding-top:22px}
-.views b{font-size:15px}
+.views{display:grid;justify-items:start;gap:24px;border-top:4px solid var(--jade);padding-top:12px}
+.views b{font-size:clamp(17px,1.5vw,23px);line-height:1.35}
 .views strong{display:block;font:normal clamp(54px,6.2vw,98px)/1 var(--type);margin:12px 0 6px}
 .views:lang(zh) strong{font-size:clamp(38px,4vw,62px)}
 .views small{line-height:1.45;color:#54534e}
@@ -528,4 +528,29 @@ a.plan-row:hover svg{transform:translate(2px,-2px)}
  .avail-grid li{grid-template-columns:minmax(0,1fr);gap:6px;padding:10px 0}
  .avail-grid li strong{padding:0}
  .avail-grid time{padding:6px 8px;font-size:13px}
+}
+.family{display:grid;grid-template-columns:1.04fr 1fr;align-items:center;gap:8%;padding-block:clamp(45px,5vw,78px);border-top:1px solid var(--line);scroll-margin-top:4px}
+.family-brand{display:block;width:124px;margin:-22px 0 2px -4px}
+.family-brand img,.family-art img{width:100%;height:auto}
+.family-copy h2{font-size:clamp(44px,5.2vw,82px);text-wrap:balance}
+.family-copy p,.family-copy .link{margin-top:17px}
+.family-art{max-width:490px;justify-self:center}
+.family-art details{margin-top:18px;border-block:1px solid var(--line)}
+.family-art summary{display:flex;align-items:center;justify-content:space-between;padding-block:16px;font-weight:650;cursor:pointer;gap:12px}
+.family-art details[open] svg{transform:rotate(45deg)}
+.family-art details p{padding-bottom:18px}
+.bm-face{display:block;border-radius:50%;background:var(--yellow) url(../mascot.png) no-repeat 94% 24%/229% auto;width:52px;height:52px;flex:none}
+.meet-mumu{display:flex;align-items:center;gap:17px;margin-top:42px;padding:16px 22px;width:100%;color:var(--ink);border-block:1px solid var(--line);text-align:left;scroll-margin-top:28px}
+.meet-mumu b{font-size:19px;font-weight:700}
+.meet-mumu small{display:block;margin-top:4px;font-size:15px;line-height:1.45;color:#54544e}
+.meet-mumu svg{flex:none;margin-left:auto}
+.meet-mumu:hover,.meet-mumu:focus-visible{background:#ffdb3021}
+.meet-mumu+#tarifas{margin-top:30px}
+@media(max-width:760px){
+ .family{grid-template-columns:1fr;gap:28px}
+ .family-art{width:min(100%,390px)}
+ .meet-mumu{gap:12px;padding:15px 0}
+ .meet-mumu b{font-size:17px}
+ .meet-mumu small{font-size:14px}
+ .family-brand{width:100px}
 }

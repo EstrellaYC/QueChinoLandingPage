@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Menu, X } from 'lucide-react';
 
 const navLinks = [
-  { name: 'Inscribirme', href: '#enrollment' },
+  { name: 'Nosotros', href: '#about' },
   { name: 'Clase de prueba', href: '#trial' },
   { name: 'Curso grabado', href: '#curso' },
   { name: 'Intérprete', href: '#interpretation' },

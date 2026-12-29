@@ -10,7 +10,7 @@ const socialLinks = [
 ];
 
 const quickLinks = [
-  { name: '¿Quién soy?', href: '#about' },
+  { name: '¿Quiénes somos?', href: '#about' },
   { name: 'Ventajas', href: '#benefits' },
   { name: 'Inscribirme', href: '#enrollment' },
   { name: 'Clase de prueba', href: '#trial' },
@@ -47,7 +47,7 @@ export default function Footer() {
               />
             </div>
             <p className="mb-6 max-w-md text-sm sm:text-base" style={{ color: 'rgba(255,255,255,0.7)' }}>
-              Aprender chino mandarín también puede ser divertido. Únete a nuestra comunidad de más de 150,000 LaChinos.
+              Aprender chino mandarín también puede ser divertido. Únete a nuestra comunidad de LaChinos.
             </p>
             <div className="flex gap-3">
               {socialLinks.map((social, index) => (

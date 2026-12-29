@@ -1,14 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Play, Video, Clock, Users, Star } from 'lucide-react';
+import { ArrowRight, Video, Clock, UserRound } from 'lucide-react';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const details = [
-  { icon: Clock, text: '45 minutos de clase' },
-  { icon: Users, text: 'Grupos reducidos' },
-  { icon: Star, text: '100% gratuito' },
+  { icon: Clock, text: '30 minutos' },
+  { icon: UserRound, text: 'Uno a uno' },
+  { icon: Video, text: 'En línea' },
 ];
 
 export default function TrialClass() {
@@ -63,7 +63,7 @@ export default function TrialClass() {
         <div ref={contentRef} className="text-center">
           {/* Section Header */}
           <div className="animate-item inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full mb-4 sm:mb-6" style={{ backgroundColor: 'rgba(255,255,255,0.1)' }}>
-            <span className="text-xs sm:text-sm font-semibold text-white/90">Clase de prueba (Discord)</span>
+            <span className="text-xs sm:text-sm font-semibold text-white/90">Clase de prueba individual</span>
           </div>
 
           <h2 className="animate-item text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4 sm:mb-6">
@@ -71,28 +71,8 @@ export default function TrialClass() {
           </h2>
 
           <p className="animate-item text-base sm:text-xl text-white/80 mb-8 sm:mb-10 max-w-md sm:max-w-2xl mx-auto">
-            Preguntar cuánto cuesta algo en chino es una cosa. Entender la respuesta y animarte a regatear es otra. Ven a practicar conmigo en la clase de prueba gratuita.
+            ¿Ya sabes preguntar cuánto cuesta algo en chino? Ahora imagina que te contestan rapidísimo. En esta clase practicamos una conversación que te sirva, a tu ritmo. Al final te digo qué hiciste bien y qué te conviene reforzar.
           </p>
-
-          {/* Play Button */}
-          <div className="animate-item relative inline-block mb-8 sm:mb-10">
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-24 sm:w-32 h-24 sm:h-32 rounded-full pulse-ring" style={{ backgroundColor: 'rgba(131, 75, 65, 0.3)' }} />
-            </div>
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-24 sm:w-32 h-24 sm:h-32 rounded-full pulse-ring" style={{ backgroundColor: 'rgba(131, 75, 65, 0.2)', animationDelay: '0.5s' }} />
-            </div>
-
-            <a
-              href="https://discord.gg/a429Kb3wra"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="relative w-24 sm:w-32 h-24 sm:h-32 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 hover:shadow-[0_0_60px_rgba(131,75,65,0.5)] group"
-              style={{ backgroundColor: '#834b41' }}
-            >
-              <Play className="w-8 sm:w-12 h-8 sm:h-12 text-white ml-1 sm:ml-2 transition-transform duration-300 group-hover:scale-110" fill="white" />
-            </a>
-          </div>
 
           {/* Details */}
           <div className="animate-item flex flex-wrap justify-center gap-2 sm:gap-4 mb-8 sm:mb-10">
@@ -108,32 +88,31 @@ export default function TrialClass() {
             ))}
           </div>
 
-          {/* CTA Buttons */}
-          <div className="animate-item flex flex-col sm:flex-row gap-4 justify-center">
-            {/* Saturday Morning Button */}
-            <a
-              href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=Clase+de+Prueba+de+Chino+%28Discord%29&dates=20260221T160000Z/20260221T170000Z&details=Enlace+Discord%3A+https%3A%2F%2Fdiscord.gg%2FVAZeCeM7%3Fevent%3D1472678218623356990&location=https%3A%2F%2Fdiscord.gg%2FVAZeCeM7%3Fevent%3D1472678218623356990"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 sm:gap-3 px-6 sm:px-8 py-3 sm:py-4 bg-white font-bold rounded-full transition-all duration-300 hover:shadow-xl group text-sm sm:text-base"
-              style={{ color: '#503733' }}
-            >
-              <Video className="w-4 sm:w-5 h-4 sm:h-5 transition-transform duration-300 group-hover:scale-110" />
-              Sábado 10-11am
-            </a>
-
-            {/* Saturday Evening Button */}
-            <a
-              href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=Clase+de+Prueba+de+Chino+%28Discord%29&dates=20260222T010000Z/20260222T020000Z&details=Enlace+Discord%3A+https%3A%2F%2Fdiscord.gg%2FVAZeCeM7%3Fevent%3D1472678873488691451&location=https%3A%2F%2Fdiscord.gg%2FVAZeCeM7%3Fevent%3D1472678873488691451"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 sm:gap-3 px-6 sm:px-8 py-3 sm:py-4 bg-white font-bold rounded-full transition-all duration-300 hover:shadow-xl group text-sm sm:text-base"
-              style={{ color: '#503733' }}
-            >
-              <Video className="w-4 sm:w-5 h-4 sm:h-5 transition-transform duration-300 group-hover:scale-110" />
-              Sábado 7-8pm
-            </a>
+          <div className="animate-item grid gap-6 sm:grid-cols-2 sm:gap-4 max-w-2xl mx-auto">
+            <div>
+              <p className="text-white mb-3">México · <strong className="text-xl">$199 MXN</strong></p>
+              <a
+                href="/baimu/?lang=es&market=mx#prueba"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-4 bg-white font-bold rounded-full transition-all duration-300 hover:shadow-xl group text-sm sm:text-base"
+                style={{ color: '#503733' }}
+              >
+                Ver prueba en México
+                <ArrowRight aria-hidden="true" className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </a>
+            </div>
+            <div>
+              <p className="text-white mb-3">Internacional · <strong className="text-xl">$25 USD</strong></p>
+              <a
+                href="/baimu/?lang=es&market=intl#prueba"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-4 bg-white font-bold rounded-full transition-all duration-300 hover:shadow-xl group text-sm sm:text-base"
+                style={{ color: '#503733' }}
+              >
+                Ver prueba internacional
+                <ArrowRight aria-hidden="true" className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </a>
+            </div>
           </div>
+          <p className="animate-item mt-5 text-sm text-white/90">IVA incluido cuando aplica.</p>
         </div>
       </div>
     </section>

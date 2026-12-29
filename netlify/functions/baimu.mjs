@@ -1,4 +1,5 @@
 import {getStore} from '@netlify/blobs'
+import {aiAdvisor} from '../../baimu/ai-advisor.mjs'
 import {blobApp} from '../../baimu/blob-store.mjs'
 import {app} from '../../baimu/app.mjs'
 import {postgresDB} from '../../baimu/postgres.mjs'
@@ -21,6 +22,12 @@ export default async function baimu(req,context){
   if(path!==url.pathname){
    url.pathname=path
    req=new Request(url,{method:req.method,headers:req.headers,body:req.body,duplex:'half',signal:req.signal})
+  }
+  if(path==='/baimu/api/advisor'){
+   return await aiAdvisor(req,{origin,ip:context.ip,
+    settings:{active:process.env.BAIMU_AI_ENABLED,key:process.env.BAIMU_OPENAI_KEY,
+     secret:process.env.BAIMU_AI_QUOTA_SECRET,limit:process.env.BAIMU_AI_MONTHLY_CALLS},
+    store:()=>getStore({name:'baimu-ai-v1',consistency:'strong'})})
   }
   const env={BAIMU_ORIGIN:origin,BAIMU_ADMIN_ID:process.env.BAIMU_ADMIN_ID,
    BAIMU_OWNER_DIGEST:process.env.BAIMU_OWNER_DIGEST||''}

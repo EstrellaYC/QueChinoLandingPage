@@ -22,7 +22,7 @@ const worker = [
 const dest='dist/client/baimu/'
 for(const dir of ['dist/server',dest])mkdir(dir,{recursive:true})
 for(const file of readdirSync('public')){
- if(file.endsWith('.html')&&file!=='privacidad.html')continue
+ if(file.endsWith('.html')&&!['privacidad.html','media-kit.html'].includes(file))continue
  if(/\.(?:js|css|html)$/.test(file))write(dest+file,client(file))
  else copy('public/'+file,dest+file)
 }

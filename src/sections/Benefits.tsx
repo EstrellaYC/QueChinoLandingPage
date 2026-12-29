@@ -33,7 +33,7 @@ const benefits = [
   {
     icon: Users,
     title: 'Comunidad LaChino',
-    description: 'Aquí aprendes con gente como tú. Más de 150,000 miembros.',
+    description: 'Aquí aprendes con gente que también se está animando a hablar chino.',
     color: '#ebcd8e',
   },
   {

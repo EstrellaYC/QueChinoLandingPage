@@ -56,7 +56,7 @@ export default function Enrollment() {
         {/* Section Header */}
         <div className="text-center mb-12">
           <span className="text-sm font-semibold tracking-wider uppercase" style={{ color: '#834b41' }}>
-            Quiero inscribirme
+            Me interesan las clases
           </span>
         </div>
 
@@ -74,12 +74,13 @@ export default function Enrollment() {
               {/* Left Content */}
               <div>
                 <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ color: '#503733' }}>
-                  ¿List@ para empezar?
+                  ¿Qué quieres aprender?
                 </h2>
                 <p className="text-lg mb-8" style={{ color: '#503733cc' }}>
-                  Completa el formulario y únete a nuestra comunidad de aprendizaje. ¡Te esperamos!
+                  Cuéntame en el formulario para qué quieres usar el mandarín y qué te gustaría practicar. Así puedo orientarte sobre las clases.
                 </p>
 
+                <a href="/baimu/?lang=es#baimumu" className="inline-flex items-center gap-2 font-semibold underline underline-offset-4 mb-6" style={{ color: '#834b41' }}>Elige tu paquete con Baimumu <ArrowRight className="w-4 h-4" aria-hidden="true" /></a>
                 {/* Features list */}
                 <div className="space-y-3 mb-8">
                   {features.map((feature, index) => (
@@ -98,7 +99,7 @@ export default function Enrollment() {
                     <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4" style={{ backgroundColor: '#834b4120' }}>
                       <FileText className="w-10 h-10" style={{ color: '#834b41' }} />
                     </div>
-                    <p className="text-sm mb-1" style={{ color: '#50373399' }}>Formulario de inscripción</p>
+                    <p className="text-sm mb-1" style={{ color: '#50373399' }}>Formulario de interés</p>
                     <p className="font-bold" style={{ color: '#503733' }}>Google Forms</p>
                   </div>
 
@@ -113,9 +114,9 @@ export default function Enrollment() {
                     <ArrowRight className="w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" />
                   </a>
 
-                  <div className="mt-4 flex items-center justify-center gap-2 text-sm" style={{ color: '#50373399' }}>
-                    <Sparkles className="w-4 h-4" style={{ color: '#ebcd8e' }} />
-                    <span>Gratis y sin compromiso</span>
+                  <div className="mt-4 flex items-center justify-center gap-2 text-sm text-center" style={{ color: '#50373399' }}>
+                    <Sparkles aria-hidden="true" className="w-4 h-4 shrink-0" style={{ color: '#ebcd8e' }} />
+                    <span>Enviar el formulario no reserva una clase ni genera un cobro.</span>
                   </div>
                 </div>
               </div>

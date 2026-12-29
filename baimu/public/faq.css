@@ -22,5 +22,9 @@
 #bm-chat input{font:inherit;font-size:16px;width:100%;min-width:0;padding:8px 12px;border:0;border-radius:24px;background:white;color:var(--ink)}
 #bm-chat .bm-write button{background:var(--yellow)}
 #bm-tip{text-align:center;margin-top:8px;font-size:12px;color:#595950}
+.bm-line a{text-decoration:underline}
+.bm-top .bm-face{width:45px;height:45px}
+.bm-decide button:last-child{color:#57554c;border-color:transparent;text-decoration:underline}
+.bm-choices button:first-child:not(:last-child){border-color:var(--ink)}
 @media(max-width:540px){#bm-chat{height:min(574px,var(--bm-height) - var(--bm-bottom) - var(--bm-gap))}.bm-launch{padding:11px 14px}}
 @media(max-height:540px){.bm-top{padding:6px 12px}#bm-chat form{padding:5px 10px}#bm-tip{margin-top:3px}}

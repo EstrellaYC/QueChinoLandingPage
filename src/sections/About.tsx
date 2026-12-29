@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { MapPin, Briefcase, Users, Award } from 'lucide-react';
+import { MapPin, Briefcase, Play, Award } from 'lucide-react';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const stats = [
   { icon: Briefcase, value: '6+', label: 'Años de experiencia' },
-  { icon: Users, value: '150K+', label: 'LaChinos en comunidad' },
+  { icon: Play, value: '2M+', label: 'vistas promedio al mes en short form', kit: true },
   { icon: Award, value: '50+', label: 'Clientes satisfechos' },
 ];
 
@@ -94,7 +94,7 @@ export default function About() {
         {/* Section Header */}
         <div className="text-center mb-16">
           <span className="text-sm font-semibold tracking-wider uppercase" style={{ color: '#834b41' }}>
-            ¿Quién soy?
+            ¿Quiénes somos?
           </span>
         </div>
 
@@ -150,11 +150,14 @@ export default function About() {
 
               <div className="animate-item rounded-2xl p-6 mt-6" style={{ backgroundColor: '#ffffff' }}>
                 <p style={{ color: '#503733' }}>
-                  Mi esposa, <strong style={{ color: '#834b41' }}>Yuchen</strong>, es de Shanghái y lleva más de nueve años hablando español. Ella aprendió mi idioma y yo el suyo. Juntos creamos <strong>¡QuéChino!</strong> para compartir contigo algo que vivimos todos los días.
+                  Mi esposa, <strong style={{ color: '#834b41' }}>Yuchen</strong>, es de Shanghái y lleva más de nueve años hablando español. Ella aprendió mi idioma y yo el suyo. Así nació <strong>¡QuéChino!</strong> Yuchen diseñó nuestro logo, le dio vida a Baimumu y convierte nuestras historias en material de clase.
                 </p>
-                <p className="text-xl font-bold mt-3 text-center" style={{ color: '#834b41' }}>
-                  Chinos y latinos tenemos más en común de lo que crees.
+                <p className="mt-3" style={{ color: '#503733' }}>
+                  En casa somos cuatro. También están <strong>Layla</strong>, nuestra perrita, y <strong>Chester</strong>, nuestro gatito. Y antes de que preguntes si Baimumu cuenta como la quinta, te cuento que mide tres cocos y come esquites con chile.
                 </p>
+                <a className="mt-4 inline-flex items-center gap-2 font-bold underline underline-offset-4" style={{ color: '#834b41' }} href="/baimu/?lang=es#familia">
+                  Conoce a Baimumu <span aria-hidden="true">↗</span>
+                </a>
               </div>
             </div>
           </div>
@@ -175,6 +178,7 @@ export default function About() {
               </div>
               <div className="text-4xl font-bold mb-2" style={{ color: '#834b41' }}>{stat.value}</div>
               <div style={{ color: '#50373399' }}>{stat.label}</div>
+              {stat.kit && <a className="mt-4 inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#834b41] text-white font-semibold hover:bg-[#503733]" href="/baimu/media-kit.html?lang=es">Ver media kit <span aria-hidden="true">↗</span></a>}
             </div>
           ))}
         </div>

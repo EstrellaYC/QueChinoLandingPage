@@ -45,7 +45,7 @@ const CourseProduct = () => {
               <div className="flex items-center gap-3">
                 <span className="text-2xl">🔄</span>
                 <span className="text-[#5D4037] font-semibold text-[#8B5E3C]">
-                  Actualización gratuita al nuevo HSK 3.0
+                  Actualización a HSK 3.0 incluida
                 </span>
               </div>
             </div>
@@ -65,8 +65,7 @@ const CourseProduct = () => {
                 Actualmente estamos desarrollando una nueva versión del curso 
                 <strong> basada en el nuevo programa de estudios HSK 3.0</strong>. 
                 El curso que se vende ahora se basa en la versión anterior del HSK, 
-                pero <strong>una vez completada la nueva versión, podrás actualizar 
-                gratuitamente sin costo adicional</strong>.
+                y <strong>tu compra incluye la actualización a HSK 3.0 en cuanto esté lista</strong>.
               </p>
             </div>
 
