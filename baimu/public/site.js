@@ -198,6 +198,40 @@ function changeSlide(n){
  $('#place').innerHTML=i('pin',16)+(key==='yuyuan'?T('Yuyuan, Shanghái','Yuyuan, Shanghai','上海 · 豫园'):T('Shenzhen, China','Shenzhen, China','中国 · 深圳'))
  $('#counter').textContent='0'+(idx+1)
 }
+// Load the FAQ preview only on explicit links. Its questions stay in this tab.
+const faqPreview=query.get('faq')==='1'
+let renderFaq
+function openFaqAction({action,subject:course,market:region}){
+ if(action==='support'){
+  if(S.contact)location.href='mailto:'+S.contact
+  return
+ }
+ if(['guide','portal'].includes(action)){
+  const url=new URL(portalUrl(),location.href)
+  url.searchParams.set('market',region)
+  url.searchParams.set('subject',course)
+  if(action==='guide')url.hash='guia'
+  location.assign(url)
+  return
+ }
+ if(['rates','group','quote:trial','advice'].includes(action)){
+  if(course==='es'&&lang!=='zh'){
+   // The Spanish course selector exists only on the Chinese page.
+   if(action==='rates'){location.assign('/alumno.html?lang='+lang+'&subject=es&market=intl');return}
+   const previous=subject
+   try{subject=course;quote(action.split(':').at(-1))}finally{subject=previous}
+   return
+  }
+  const url=new URL(location.href)
+  selectedMarket=region
+  url.searchParams.set('market',region)
+  url.searchParams.set('subject',course)
+  history.replaceState({},'',url)
+  chooseSubject(course)
+  if(action==='rates'){$('#tarifas').scrollIntoView();return}
+ }
+ if(['availability','group','quote:trial','advice','courses','quiz','online','site'].includes(action))void act(action)
+}
 function landing(){
  document.documentElement.lang=lang==='zh'?'zh-Hans':lang
  document.title='Báimù 白暮 · '+T('Clases de chino e interpretación','Mandarin lessons and interpreting','中文课、西班牙语课与口译服务')
@@ -277,6 +311,10 @@ function landing(){
  <div class="legal">© BÁIMÙ 白暮 ${new Date().getFullYear()} ${btn('policy',T('Privacidad y condiciones','Privacy and terms','隐私与条款'),'plain',null)} ${S.contact?'<a href="mailto:'+e(S.contact)+'">'+e(S.contact)+'</a>':''}<a href="/admin">${T('Administración','Admin','管理')}</a></div></div></footer>`
  chooseSubject(subject)
  changeSlide(idx)
+ if(renderFaq)renderFaq()
+ else if(faqPreview)import('./faq-ui.js').then(({installFaq})=>{
+  renderFaq=installFaq({T,preview:faqPreview,context:()=>({config,lang,subject,market:market()}),openAction:openFaqAction})
+ }).catch(()=>toast(T('No se pudo abrir la ayuda.','Help could not load.','帮助暂时无法打开。')))
 }
 
 async function init(){try{config=await api('config',null,AbortSignal.timeout(5000)).catch(async()=>{const res=await fetch('/baimu/catalogo.json');return res.json()}); S=config.settings;landing();if(location.hash)setTimeout(()=>route(),10)}catch(error){app.innerHTML='<div class="loading">Báimù · '+e(errText(error))+'</div>';console.error(error)}}
@@ -673,7 +711,7 @@ async function act(value){
  case 'menu':$('#nav').classList.toggle('open');$('.hamb').setAttribute('aria-expanded',$('#nav').classList.contains('open'));break
  case 'lang':
   if(!k){$('#langs').hidden=!$('#langs').hidden;$('.lang').setAttribute('aria-expanded',!$('#langs').hidden)}
-  else{lang=k;subject='zh';cache.setItem('lang',k);history.replaceState({},'',location.pathname+'?lang='+k+'&market='+selectedMarket+location.hash);landing()}
+  else{lang=k;subject='zh';cache.setItem('lang',k);history.replaceState({},'',location.pathname+'?lang='+k+'&market='+selectedMarket+(faqPreview?'&faq=1':'')+location.hash);landing()}
   break
  case 'market':{
   selectedMarket=k
