@@ -68,6 +68,7 @@ ${switcher}</div></section>
 <div class="mobile"><label for="choose">${T('Elegir clase','Pick a lesson','选择课程')}</label><select id="choose">${units.map((x,i)=>`<option value="${i}" ${i===index&&!test?'selected':''}>${num(i+1)} · ${t(x.title)}</option>`).join('')}${test?'<option value="test" selected>'+examName+'</option>':''}</select></div>
 <div class="list">${units.map((x,i)=>`<a id="unit${i}" href="${lesson(i)}"${active(!test&&i===index)}><b>${num(i+1)}</b>${t(x.title)}<span>${done.has(i)?icon('check',18):''}</span></a>`).join('')}</div>
 <a class="exam-link" href="${path({e:true})}#sesion"${active(test)}>${icon('book',18)} ${examName}</a>
+<a class="exam-link library-entry" href="/biblioteca.html?lang=${lang}">${icon('book',18)} ${T('Biblioteca de mandarín','Mandarin library','汉语书架')} ${icon('arrow',17)}</a>
 <p class="muted">${storage?T('El avance se guarda en este navegador.','Progress is saved in this browser.','进度保存在此浏览器。'):T('Avance disponible solo en esta página.','Progress is temporary.','进度仅在本页有效。')}</p>
 ${savePanel()}</aside><article id="sesion"></article></main>
 <footer><div class="wrap between"><a href="/?lang=${lang}">BÁIMÙ 白暮</a><a href="${path({p:!teacher,e:false})}">${teacher?T('Vista del alumno','Student view','学生视角'):T('Guía docente de muestra','Sample teaching guide','示范教案')}</a></div></footer>`

@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {test} from 'node:test'
+import {privateShelf,libraryRoute} from './library.mjs'
+import {edition} from './edition.mjs'
+
+const hash=data=>createHash('sha256').update(data).digest('hex')
+const encode=text=>new TextEncoder().encode(text)
+const base='https://example.test/baimu/api/library'
+
+function fixture(){
+ const blobs=new Map()
+ const store={
+  async getMetadata(key){return blobs.has(key)?{etag:'fixture'}:null},
+  async get(key,options){
+   assert.equal(options.type,'arrayBuffer')
+   return blobs.get(key)?.slice(0)??null
+  },
+  async set(key,body,options){
+   assert.equal(options.onlyIfNew,true)
+   if(blobs.has(key))return {modified:false}
+   blobs.set(key,body.slice(0))
+   return {modified:true}
+  }
+ }
+ const token='a'.repeat(64)
+ const parts=[encode('{"levels":[{"id":1}]}'),encode('%PDF-1.7\n'),Uint8Array.of(0,128,255,37,37,69,79,70)]
+ const file=(id,level,type,chunks)=>({id,level,type,size:chunks.reduce((total,c)=>total+c.length,0),
+  parts:chunks.map(c=>({size:c.length,sha:hash(c)}))})
+ const files=[file('lessons',0,'lessons',[parts[0]]),file('v1-book',1,'book',parts.slice(1))]
+ const shelf=privateShelf(store,{files,publisher:hash(token)})
+ function post(part,body,authorization='Bearer '+token,length=body?.length??0){
+  return shelf.install(new Request(base+'/install?part='+part,{method:'POST',body,
+   headers:{authorization,'content-length':String(length)}}))
+ }
+ const upload=index=>post(hash(parts[index]),parts[index])
+ const identity={id:'fake-owner'}
+ const DB={prepare(){return {bind(id,kind,owner){
+  const row={id,kind,owner,mode:'live',studentId:'fake-profile',paused:false}
+  return {first:async()=>({body:JSON.stringify(row)})}
+ }}}}
+ const get=path=>libraryRoute(new Request(base+path),{DB,LIBRARY:shelf},identity)
+ return {shelf,parts,blobs,post,upload,get}
+}
+
+test('Biblioteca · la instalación solo acepta partes del despliegue con autorización, tamaño y contenido correctos',async()=>{
+ const {shelf,parts,blobs,post,upload}=fixture()
+ const chunk=parts[0],id=hash(chunk)
+ assert.equal((await shelf.install(new Request(base))).status,405)
+ for(const auth of ['','Bearer '+'b'.repeat(64)]){
+  for(const key of [id,'status','finish'])assert.equal((await post(key,chunk,auth)).status,403)
+ }
+ assert.equal((await post(hash('other'),chunk)).status,404)
+ assert.equal((await post(id,chunk,undefined,chunk.length+1)).status,413)
+ assert.equal((await post(id,chunk.slice(1),undefined,chunk.length)).status,422)
+ assert.equal((await post(id,new Uint8Array(chunk.length))).status,422)
+ assert.equal(blobs.size,0)
+ assert.deepEqual(await (await upload(0)).json(),{verified:id})
+ assert.equal(blobs.size,1)
+ assert.equal(await shelf.ready(),false)
+})
+
+test('Biblioteca · la edición parcial queda cerrada y los PDF se ensamblan en orden al publicar',async()=>{
+ const {shelf,parts,blobs,post,upload,get}=fixture()
+ for(const i of [2,0])assert.equal((await upload(i)).status,200)
+ assert.equal((await post('finish')).status,409)
+ assert.equal((await (await post('status')).json()).ready,false)
+ for(const path of ['','/lessons','/books/v1-book.pdf'])assert.equal((await get(path)).status,503)
+ assert.equal((await upload(1)).status,200)
+ assert.equal(await shelf.ready(),false)
+ const complete=await (await post('finish')).json()
+ assert.equal(complete.ready,true)
+ assert.equal(await shelf.ready(),true)
+ assert.deepEqual(await (await post('status')).json(),complete)
+ const catalog=await (await get('')).json()
+ assert.deepEqual(catalog.books,[{id:'v1-book',level:1,type:'book',size:parts[1].length+parts[2].length}])
+ assert.deepEqual(await (await get('/lessons')).json(),{levels:[{id:1}]})
+ const response=await get('/books/v1-book.pdf')
+ assert.equal(response.status,200)
+ assert.deepEqual(new Uint8Array(await response.arrayBuffer()),Uint8Array.from([...parts[1],...parts[2]]))
+ const snapshot=structuredClone(blobs)
+ assert.equal((await upload(1)).status,409)
+ assert.equal((await post('finish')).status,409)
+ assert.deepEqual(blobs,snapshot)
+})
+
+test('Biblioteca · rechaza libros desconocidos y lecturas con una parte ausente o dañada',async()=>{
+ const {shelf,parts,blobs,post,upload}=fixture()
+ for(const i of [0,1,2])await upload(i)
+ assert.equal((await post('finish')).status,200)
+ await assert.rejects(shelf.read('missing'))
+ const key='part/'+hash(parts[2])
+ blobs.set(key,new ArrayBuffer(parts[2].length))
+ await assert.rejects(shelf.read('v1-book'))
+ blobs.delete(key)
+ await assert.rejects(shelf.read('v1-book'))
+})
+
+test('Biblioteca · el índice desplegado solo contiene huellas y metadatos de las lecciones y los 21 libros',()=>{
+ const sha=/^[0-9a-f]{64}$/
+ assert.deepEqual(Object.keys(edition).sort(),['files','publisher'])
+ assert.match(edition.publisher,sha)
+ const expected=['lessons']
+ for(let i=1;i<=7;i++)for(const type of ['book','workbook','practice'])expected.push('v'+i+'-'+type)
+ assert.deepEqual(edition.files.map(f=>f.id).sort(),expected.sort())
+ for(const f of edition.files){
+  assert.deepEqual(Object.keys(f).sort(),['id','level','parts','size','type'])
+  if(f.id==='lessons'){
+   assert.equal(f.type,'lessons')
+   assert.equal(f.level,0)
+   assert.equal(f.parts.length,1)
+  }else{
+   assert.ok(Number.isInteger(f.level)&&f.level>=1&&f.level<=7)
+   assert.equal(f.id,'v'+f.level+'-'+f.type)
+  }
+  assert.ok(f.parts.length>0)
+  assert.equal(f.size,f.parts.reduce((sum,part)=>sum+part.size,0))
+  for(const part of f.parts){
+   assert.deepEqual(Object.keys(part).sort(),['sha','size'])
+   assert.match(part.sha,sha)
+   assert.ok(Number.isSafeInteger(part.size)&&part.size>0&&part.size<=3600000)
+  }
+ }
+})

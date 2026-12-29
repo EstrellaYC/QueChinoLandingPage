@@ -230,6 +230,16 @@ async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAdd
   return {ok:true}
  }
  check(path==='/api/portal',404,'missing')
+ if(post&&b.action==='courseProgress'){
+  check(s&&!s.paused&&s.id===b.account&&s.owner===actor,403,'closed')
+  check(typeof b.lesson==='string'&&/^[1-7]-(?:[1-57-9]|1[01])$/.test(b.lesson))
+  const done=s.courseDone||[]
+  if(!done.includes(b.lesson)){
+   s.courseDone=[...done,b.lesson]
+   saveOwn(s)
+  }
+  return {done:s.courseDone}
+ }
  if(!post){
   const view=await portal.portal(false,{},params.lang,params)
   const pending=view.pendingUrl&&all('pack').find(p=>p.studentId===s?.id&&p.url===view.pendingUrl)

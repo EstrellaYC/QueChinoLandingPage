@@ -52,6 +52,7 @@ progress::-moz-progress-bar{background:var(--green)}
 .list a[aria-current] b,.list a[aria-current] span{color:var(--sun)}
 .list a:not([aria-current]):hover,.exam-link:not([aria-current]):hover{background:#eae6d9}
 .exam-link{margin:12px 0 20px;border:1px solid #aba99f;border-radius:4px;justify-content:center}
+aside .exam-link.library-entry{grid-column:1/-1;background:#ffd400;color:#151512;border-color:#cea900;font-weight:700}
 .mobile{display:none}
 article{min-width:0;scroll-margin-top:24px}
 article>.over,.check .over{color:var(--green)}

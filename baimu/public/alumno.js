@@ -22,7 +22,9 @@ const preferred=()=>data?.student?.subject||selectedSubject
 const market=()=>preferred()==='es'?'intl':data?.student?.market||(data?.student&&data.market)||selectedMarket
 const countChoice=[1,4,8,12].includes(Number(query.get('count')))?Number(query.get('count')):null
 const panelEntry=query.get('admin')==='1'
-const params=(language=lang)=>new URLSearchParams({lang:language,subject:preferred(),market:market(),...(panelEntry?{admin:1}:{}),...(countChoice?{count:countChoice}:{})}).toString()
+const libraryEntry=query.get('library')==='1'&&!panelEntry
+const params=(language=lang)=>new URLSearchParams({lang:language,subject:preferred(),market:market(),...(panelEntry?{admin:1}:{}),...(libraryEntry?{library:1}:{}),...(countChoice?{count:countChoice}:{})}).toString()
+const libraryPath='/biblioteca.html?lang='+lang
 const portalPath=language=>'/alumno.html?'+params(language)
 const studyLink=()=>'/estudio.html?'+params()
 const marketLabels={mx:T('México · MXN','Mexico · MXN','墨西哥 · MXN'),intl:T('Internacional · USD','International · USD','国际 · USD')}
@@ -298,6 +300,8 @@ function dashboard(){
      <div id="sessions"></div>
      <div id="archive"></div>
     </section>
+    <a href="${libraryPath}" class="library-entry">${icon('book',26)}<div><h2>${T('Mi biblioteca','My library','我的书架')}</h2>
+    <span>${T('Libros y ejercicios de mandarín','Mandarin books and exercises','汉语教材与练习')}</span></div>${icon('arrow',23)}</a>
     <a href="${studyLink()}" class="study"><div>${icon('book',23)}<h2>${room}</h2>
     <span>${T('Practica entre clases','Practice between lessons','课后练习')}</span></div></a>${logoutLink()}
    </div>
@@ -411,6 +415,7 @@ async function reload(force=false){
    const snapshot=await request()
    if(snapshot.isOwner&&query.get('admin')==='1'){location.replace('/admin');return}
    if(version!==own)return
+   if(libraryEntry&&snapshot.signedIn&&snapshot.student&&!snapshot.student.paused){location.replace(libraryPath);return}
    if(!online&&$('#modalError')?.textContent===msg.network)feedback('')
    const reset=!data||!!data.student!==!!snapshot.student||data.student?.email!==snapshot.student?.email||data.student?.subject!==snapshot.student?.subject||data.signedIn!==snapshot.signedIn||data.authMode!==snapshot.authMode||!!snapshot.student&&data.market!==snapshot.market
    const previous=data

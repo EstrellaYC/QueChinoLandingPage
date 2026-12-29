@@ -49,6 +49,11 @@
   status = 200
 
 [[redirects]]
+  from = "/baimu/biblioteca"
+  to = "/baimu/biblioteca.html"
+  status = 200
+
+[[redirects]]
   from = "/baimu/media-kit"
   to = "/baimu/media-kit.html"
   status = 200

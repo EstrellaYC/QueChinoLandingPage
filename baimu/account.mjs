@@ -107,7 +107,7 @@ function portalReturn(url){
   const dest=new URL(url.searchParams.get('return_to')||fallback,url.origin)
   if(dest.origin!==url.origin||dest.pathname!==fallback)return fallback
   const params=new URLSearchParams()
-  for(const key of ['lang','market','subject','admin','count']){
+  for(const key of ['lang','market','subject','admin','count','library']){
    const value=dest.searchParams.get(key)
    if(value&&/^[a-z0-9]{1,10}$/.test(value))params.set(key,value)
   }

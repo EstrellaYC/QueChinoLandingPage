@@ -3,7 +3,7 @@ const copy = (a,b)=>write(b,read(a))
 const text = p => read(p,'utf8')
 const json = p => JSON.stringify(JSON.parse(text(p)))
 // Prefix only local resource URLs. Separators in times, dates, time zones, and SVG stay intact.
-const scoped = src=>src.replace(/(["'\x60(])\/(?=api\/|admin\b|alumno\.html|estudio\.html|privacidad\.html|\?lang=|\$\{|[\w-]+\.(?:js|css|webp|ttf|png|svg|vtt|mp4)\b)/g,'$1/baimu/')
+const scoped = src=>src.replace(/(["'\x60(])\/(?=api\/|admin\b|alumno\.html|estudio\.html|biblioteca\.html|privacidad\.html|\?lang=|\$\{|[\w-]+\.(?:js|css|webp|ttf|png|svg|vtt|mp4)\b)/g,'$1/baimu/')
  .replaceAll('href="/"','href="/baimu/"').replaceAll("href:'/'","href:'/baimu/'").replaceAll("src:'/'","src:'/baimu/'")
 const client = file=>scoped(text('public/'+file))
 const worker = [
@@ -22,7 +22,7 @@ const worker = [
 const dest='dist/client/baimu/'
 for(const dir of ['dist/server',dest])mkdir(dir,{recursive:true})
 for(const file of readdirSync('public')){
- if(file.endsWith('.html')&&!['privacidad.html','media-kit.html'].includes(file))continue
+ if(file.endsWith('.html')&&!['privacidad.html','media-kit.html','biblioteca.html'].includes(file))continue
  if(/\.(?:js|css|html)$/.test(file))write(dest+file,client(file))
  else copy('public/'+file,dest+file)
 }

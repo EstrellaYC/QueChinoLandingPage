@@ -1,6 +1,7 @@
 import core from './dist/server/index.js'
 import {resolveIdentity,accountRoute} from './account.mjs'
 import {socialProviders} from './social.mjs'
+import {libraryRoute} from './library.mjs'
 
 const error=status=>Response.json({error:status===503?'unavailable':'closed'},{status,headers:{'Cache-Control':'no-store'}})
 export async function app(req,env,execution={}){
@@ -9,6 +10,7 @@ export async function app(req,env,execution={}){
  if(env.BAIMU_ORIGIN!==url.origin || (url.protocol!=='https:'&&url.hostname!=='127.0.0.1'))return error(403)
  try{
   if(/^\/baimu\/api\/account(?:\/|$)/.test(url.pathname))return await accountRoute(req,env,execution.ip||'unknown')
+  if(/^\/baimu\/api\/library(?:\/|$)/.test(url.pathname))return await libraryRoute(req,env,await resolveIdentity(req,env))
   url.pathname=url.pathname.slice(6)||'/'
   if(url.pathname.startsWith('//'))return error(404)
   const protectedRoute=/^\/(?:admin(?:\/|\.html)?$|api\/(?:portal|admin|slots|google|study)(?:\/|$))/.test(url.pathname)

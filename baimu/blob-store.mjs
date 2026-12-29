@@ -62,7 +62,7 @@ export async function blobApp(req,env,execution,store){
     const baseline=changes(db)
     const result=await app(req.clone(),{
      DB:adapter(db),BAIMU_ORIGIN:env.BAIMU_ORIGIN,BAIMU_ADMIN_ID:env.BAIMU_ADMIN_ID,
-     ASSETS:env.ASSETS,BAIMU_OWNER_DIGEST:env.BAIMU_OWNER_DIGEST,CLASS_TAX_MODE:'inclusive'
+     ASSETS:env.ASSETS,LIBRARY:env.LIBRARY,BAIMU_OWNER_DIGEST:env.BAIMU_OWNER_DIGEST,CLASS_TAX_MODE:'inclusive'
     },{ip:execution?.ip})
     // Failed login attempts must persist their rate limits. Never commit
     // partial account state after an internal error or expose unsaved cookies.

@@ -227,6 +227,10 @@ dialog::backdrop{background:#11110ebe;backdrop-filter:blur(5px)}
 .plans b small{color:#11604c}
 .end-session{display:block;text-align:center;font-size:.9rem;color:var(--muted);text-decoration:underline;padding:9px}
 .timeline .end-session{margin-top:12px}
+.library-entry{display:flex;align-items:center;gap:16px;padding:21px clamp(16px,3vw,34px);border-radius:12px;background:var(--gold);margin-top:20px}
+.library-entry span{font-size:.93rem}
+.library-entry svg:last-child{margin-inline-start:auto}
+.library-entry:hover{color:var(--ink);background:#ffe556}
 @media(max-width:1150px){
  .pricing>div .row{flex-wrap:wrap;gap:3px}
 }

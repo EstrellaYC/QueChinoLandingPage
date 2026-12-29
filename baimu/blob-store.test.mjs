@@ -100,3 +100,104 @@ test('Blobs · sin escrituras al leer o si el almacenamiento falla',async()=>{
  assert.equal((await send(store,'account',student('offline'))).status,503)
  assert.equal(store.attempts,0)
 })
+
+function libraryFixture(t){
+ const store=fakeStore(),reads=[]
+ const bytes=text=>new TextEncoder().encode(text)
+ const manifest={levels:[{id:1}]},pdf='%PDF-1.7 test'
+ const saved=['LIBRARY','BAIMU_OWNER_DIGEST'].map(k=>[k,Object.getOwnPropertyDescriptor(env,k)])
+ t.after(()=>{
+  for(const [k,desc] of saved){
+   if(desc)Object.defineProperty(env,k,desc)
+   else delete env[k]
+  }
+ })
+ env.LIBRARY={
+  books:[{id:'v1-book',level:1,type:'book',size:13}],
+  async read(key){
+   reads.push(key)
+   return bytes(key==='lessons'?JSON.stringify(manifest):pdf)
+  }
+ }
+ const signup=async name=>cookie(await send(store,'account',student(name)))
+ async function get(session,path='library',status=200){
+  const res=await send(store,path,null,session)
+  assert.equal(res.status,status,path)
+  assert.match(res.headers.get('cache-control')||'',/no-store/i,path)
+  return res
+ }
+ const catalog=async session=>(await get(session)).json()
+ const mark=(session,account,lesson)=>send(store,'portal',{action:'courseProgress',account,lesson},session)
+ async function denied(session,status){
+  const before=reads.length
+  for(const path of ['library','library/lessons','library/books/v1-book.pdf']){
+   await get(session,path,status)
+  }
+  assert.equal(reads.length,before,'Solo se leen archivos privados una vez autorizado el perfil')
+ }
+ return {store,reads,pdf,manifest,signup,get,catalog,mark,denied}
+}
+
+test('Biblioteca · el catálogo, las lecciones y el PDF exigen perfil y sesión vigente, sin exigir pago',async t=>{
+ const {store,reads,pdf,manifest,signup,get,catalog,denied}=libraryFixture(t)
+ await denied('',401)
+ const ada=await signup('ada')
+ await denied(ada,403)
+ assert.equal((await send(store,'portal',profile('Ada'),ada)).status,200)
+ const study=await (await send(store,'study',null,ada)).json()
+ const info=await catalog(ada)
+ assert.ok(study.account)
+ assert.equal(info.account,study.account)
+ assert.deepEqual(info.done,[])
+ assert.deepEqual(info.books.map(x=>x.id),['v1-book'])
+ assert.deepEqual(await (await get(ada,'library/lessons')).json(),manifest)
+ const book=await get(ada,'library/books/v1-book.pdf')
+ assert.match(book.headers.get('content-type'),/^application\/pdf\b/i)
+ assert.equal(await book.text(),pdf)
+ const before=reads.length
+ await get(ada,'library/books/inexistente.pdf',404)
+ assert.equal(reads.length,before)
+ assert.equal((await send(store,'account',{action:'signout'},ada)).status,200)
+ await denied(ada,401)
+})
+
+test('Biblioteca · solo se completan clases válidas del perfil propio sin duplicar ni sobrescribir el aula',async t=>{
+ const {store,signup,catalog,mark}=libraryFixture(t)
+ const ada=await signup('ada'),leo=await signup('leo')
+ assert.equal((await send(store,'portal',profile('Ada'),ada)).status,200)
+ assert.equal((await send(store,'portal',profile('Leo'),leo)).status,200)
+ const {account}=await catalog(ada)
+ assert.notEqual(account,(await catalog(leo)).account)
+ const saved=await send(store,'portal',{action:'saveStudy',account,subject:'zh',done:[0],answers:[],revision:0},ada)
+ assert.equal(saved.status,200)
+ const {progress}=await saved.json()
+ assert.deepEqual(progress.done,[0])
+ for(const lesson of ['1-1','1-1','7-11']){
+  const result=await mark(ada,account,lesson)
+  assert.equal(result.status,200)
+  assert.deepEqual((await result.json()).done,lesson==='1-1'?['1-1']:['1-1','7-11'])
+ }
+ assert.ok([401,403,409].includes((await mark(leo,account,'1-2')).status))
+ for(const lesson of ['0-1','8-1','1-0','1-6','1-12','1-1extra']){
+  assert.ok([400,422].includes((await mark(ada,account,lesson)).status),lesson)
+ }
+ assert.deepEqual((await catalog(leo)).done,[])
+ assert.deepEqual((await catalog(ada)).done,['1-1','7-11'])
+ assert.deepEqual((await (await send(store,'study',null,ada)).json()).progress,progress)
+})
+
+test('Biblioteca · pausar un perfil bloquea de inmediato la lectura y el progreso hasta reactivarlo',async t=>{
+ const {store,signup,catalog,mark,denied}=libraryFixture(t)
+ const teacher=await signup('teacher'),ada=await signup('ada')
+ const {accountRef}=await (await send(store,'portal?admin=1',null,teacher)).json()
+ env.BAIMU_OWNER_DIGEST=createHash('sha256').update(accountRef).digest('hex')
+ assert.equal((await send(store,'portal',profile('Ada'),ada)).status,200)
+ const {account}=await catalog(ada)
+ const pause=paused=>send(store,'admin',{action:'pauseStudent',id:account,paused},teacher)
+ assert.equal((await mark(ada,account,'1-5')).status,200)
+ assert.equal((await pause(true)).status,200)
+ await denied(ada,403)
+ assert.equal((await mark(ada,account,'1-7')).status,403)
+ assert.equal((await pause(false)).status,200)
+ assert.deepEqual((await catalog(ada)).done,['1-5'])
+})
