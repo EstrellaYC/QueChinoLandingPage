@@ -195,6 +195,7 @@ function changeSlide(n){
  $$('.frame').forEach(x=>x.classList.toggle('active',x.dataset.photo===key))
  $('#place').innerHTML=i('pin',16)+(key==='yuyuan'?T('Yuyuan, Shanghái','Yuyuan, Shanghai','上海 · 豫园'):T('Shenzhen, China','Shenzhen, China','中国 · 深圳'))
  $('#counter').textContent='0'+(idx+1)
+ $('#counter').parentElement.dataset.slide=idx+1
 }
 // Only load the assistant when the visitor requests it.
 const faqPreview=query.get('faq')==='1'
@@ -255,7 +256,24 @@ function family(){
   <p>${T('Mide tres cocos apilados. Le encantan los esquites con chile. Si tu maleta pesa de más, revisa bien antes de irte al aeropuerto. Se cuela para viajar de polizón.','She’s three coconuts tall and loves Mexican street corn with chili. If your suitcase feels heavy on the way to the airport, check inside. She loves to stow away.','她有三个椰子叠起来那么高，最爱吃加辣的墨西哥玉米粒。去机场前要是发现箱子变重了，记得看看她是不是又躲进去蹭旅行了。')}</p></details>
  </div></section>`
 }
+let entranceObserver
+function watchEntrances(){
+ // Changing language replaces the landing. Never hide content while waiting for a callback.
+ entranceObserver?.disconnect()
+ if(!window.IntersectionObserver||!window.matchMedia('(prefers-reduced-motion: no-preference)').matches)return
+ entranceObserver=new IntersectionObserver((entries,observer)=>{
+  for(const {target,isIntersecting} of entries){
+   if(!isIntersecting||!target.isConnected)continue
+   observer.unobserve(target)
+   if(!target.matches(':focus-within'))target.classList.add('arrive')
+  }
+ },{rootMargin:'0px 0px -12px'})
+ for(const item of app.querySelectorAll('.cards > article, .kicker, #baimumu, .signature')){
+  if(!item.closest('#tarifas'))entranceObserver.observe(item)
+ }
+}
 function landing(){
+ const intro=!app.querySelector('.hero')&&(!location.hash||location.hash==='#inicio')
  document.documentElement.lang=lang==='zh'?'zh-Hans':lang
  document.title='Báimù 白暮 · '+T('Clases de chino e interpretación','Mandarin lessons and interpreting','中文课、西班牙语课与口译服务')
  $('meta[name="description"]').content=T('Mandarín para la vida real con Baimu. Clases individuales, grupos por nivel, cursos de viaje y negocios e interpretación chino, español e inglés.','Learn Mandarin with Baimu in private or group lessons. Explore courses for travel and business, and book interpreting services.','跟白暮学外语。中文和西班牙语一对一课程、小组课、专项辅导，以及中西英口译服务。')
@@ -280,7 +298,7 @@ function landing(){
  ${btn('book',T('Reservar','Book now','立即预约'),'btn mini','up')}
  <button class="hamb" data-act="menu" aria-label="${T('Menú','Menu','菜单')}" aria-expanded="false">${i('menu',24)}</button>
  </div></header>
- <div class="heroCopy wrap">
+ <div class="heroCopy wrap${intro?' arrive':''}">
  <div class="caption"><span lang="zh">你好</span><b></b>${T('México y China','Mexico & China','墨西哥和中国')}</div>
  <h1>${T('Chino para la','Mandarin for','学外语')}<br><em>${T('vida real.','real life.','用在生活里。')}</em></h1>
  <p>${e(S.intro[lang])}</p>
@@ -336,6 +354,7 @@ function landing(){
  <div class="legal">© BÁIMÙ 白暮 ${new Date().getFullYear()} ${btn('policy',T('Privacidad y condiciones','Privacy and terms','隐私与条款'),'plain',null)} ${S.contact?'<a href="mailto:'+e(S.contact)+'">'+e(S.contact)+'</a>':''}<a href="/admin">${T('Administración','Admin','管理')}</a></div></div></footer>`
  chooseSubject(subject)
  changeSlide(idx)
+ watchEntrances()
  if(faq)faq.render()
  else if(faqPreview&&!location.hash)loadFaq().then(view=>view.open(query.get('plan')==='1')).catch(()=>toast(T('No se pudo abrir la ayuda.','Help could not load.','帮助暂时无法打开。')))
 }
