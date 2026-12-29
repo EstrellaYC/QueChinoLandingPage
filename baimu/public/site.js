@@ -1,4 +1,5 @@
 import {icon as i} from './icons.js'
+import {createClipPlayer} from './clip-player.js'
 import {showAvailability} from './disponibilidad.js'
 import {groupTitle,groupProgress} from './group-progress.js'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
@@ -342,7 +343,11 @@ function landing(){
 async function init(){try{config=await api('config',null,AbortSignal.timeout(5000)).catch(async()=>{const res=await fetch('/baimu/catalogo.json');return res.json()}); S=config.settings;landing();if(location.hash)setTimeout(()=>route(),10)}catch(error){app.innerHTML='<div class="loading">Báimù · '+e(errText(error))+'</div>';console.error(error)}}
 
 let draft={},answers=[],question=0,beforeQuiz='',current=null,poll=null
-let stopWatchingGroup,stopAvailability
+let stopWatchingGroup,stopAvailability,clipPlayer
+function stopClip(){
+ clipPlayer?.dispose()
+ clipPlayer=null
+}
 function stopAvailabilityView(){
  stopAvailability?.()
  stopAvailability=null
@@ -352,29 +357,44 @@ function modal(title,body,kind=''){
  stopAvailabilityView()
  stopWatchingGroup?.()
  clearTimeout(poll)
- $('video')?.pause()
+ stopClip()
  dialog.className=kind
  dialog.innerHTML=`<div class="modalTop"><h2 id="dialogTitle">${title}</h2><button class="close" aria-label="${T('Cerrar','Close','关闭')}" data-act="close">${i('close')}</button></div><div class="in">${body}</div><p class="error" role="alert" hidden></p>`
  if(!dialog.open)dialog.showModal()
  document.body.classList.add('locked')
  dialog.scrollTop=0;dialog.querySelector('.close').focus({preventScroll:true})
 }
-function close(){stopAvailabilityView();stopWatchingGroup?.();dialog.close();clearTimeout(poll);document.body.classList.remove('locked');dialog.innerHTML='';if(/^#(pedido\/|clip$|prueba$|quiz$|group$|one$|online$|site$|advice$)/.test(location.hash))history.replaceState({},'',location.pathname+location.search)}
+function close(){stopClip();stopAvailabilityView();stopWatchingGroup?.();dialog.close();clearTimeout(poll);document.body.classList.remove('locked');dialog.innerHTML='';if(/^#(pedido\/|clip$|prueba$|quiz$|group$|one$|online$|site$|advice$)/.test(location.hash))history.replaceState({},'',location.pathname+location.search)}
 dialog.addEventListener('cancel',ev=>{ev.preventDefault();close()})
 const demoText=()=>config.beta?`<div class="notice">${T('Beta privada. Usa un correo autorizado y solo tarjetas de prueba. Los avisos e invitaciones sí llegan a los buzones de prueba.','Private beta. Use an approved email and test cards only. Test inboxes will receive messages and invitations.','内部测试。请使用已获授权的邮箱和测试银行卡。测试邮箱将收到通知和邀请。')}</div>`:config.demo?`<div class="notice">${T('Simulación con horarios e importes de prueba. Usa datos ficticios. No se realizan cobros ni se envían correos o invitaciones.','Preview with simulated schedules and prices. Use sample data. No charges, emails or invitations will be sent.','演示中的时间和价格仅供测试。请使用虚构信息。不会扣款、发送邮件或邀请。')}</div>`:''
 function showBook(){
  const label={one:min(tariff()?.lessonMinutes??60),group:T('6 a 8','6–8','6–8 人'),advice:min(60)}
  modal(T('¿Qué quieres reservar?','What would you like to book?','你想预约什么？'),['one','group','advice','online','site'].map(k=>btn(k,products()[k]+'<small>'+(label[k]||T('Cotizar','Quote','报价'))+'</small>','service')).join('')+(subject==='zh'?bt('quiz',quizLabel()):''))
 }
-function showClip(){
+function showClip(playOnOpen){
  const phrase='可不可以再便宜一点？'
- modal(T('El precio del reloj','The price of a watch','手表多少钱？'),`<video controls playsinline preload="metadata" src="/reloj.mp4" poster="/clip.webp?v=3"><track kind="captions" src="/reloj-es.vtt" srclang="es" label="Español"><track kind="captions" src="/reloj-zh.vtt" srclang="zh" label="中文"><track kind="captions" src="/reloj-en.vtt" srclang="en" label="English" ${lang==="en"?"default":""}></video>
+ const title=T('El precio del reloj','The price of a watch','手表多少钱？')
+ const short='https://www.youtube.com/shorts/SzqSyZA9tu4'
+ modal(title,`<div class="clipFrame">
+ <video aria-label="${title}" controls playsinline preload="metadata" src="/reloj.mp4" poster="/clip.webp?v=3"><track kind="captions" src="/reloj-es.vtt" srclang="es" label="Español"><track kind="captions" src="/reloj-zh.vtt" srclang="zh" label="中文"><track kind="captions" src="/reloj-en.vtt" srclang="en" label="English" ${lang==="en"?"default":""}></video>
+ <button type="button" class="play" data-act="play-clip" aria-label="${T('Reproducir el video','Play video','播放视频')}">${i('play',27)}</button></div>
+ <div class="clipNotice" hidden><p role="status"></p>${btn('retry-clip',T('Reintentar','Try again','重试'),'',null)}
+ ${ext(short,T('Ver en YouTube','Watch on YouTube','在 YouTube 观看')+i('up',14))}</div>
  <div class="lesson"><strong lang="zh">${phrase}</strong><p>Kě bu kěyǐ zài piányi yìdiǎn?</p><p>${T('¿Me lo dejas más barato?','Could you go a little lower?','也可以说「能便宜点吗？」')}</p>
  ${btn('listen',T('Volver al 0:11','Replay at 0:11','回放 0:11'),'btn dark','play')}
  <p>${T('Ahora tú. Pídele al vendedor que hable un poco más despacio. Cambia 便宜 (barato) por 慢 (lento).','Your turn. Ask the seller to speak a little slower. Swap 便宜 (cheap) for 慢 (slow).','现在换你说。用「慢」替换「便宜」，请店员说得慢一点。')}</p>
  <details><summary>${T('Ver una respuesta','Show an answer','查看答案')}${i('plus')}</summary><p>可不可以再说慢一点？<br>Kě bu kěyǐ zài shuō màn yìdiǎn?</p></details>
- <div class="sources">${ext('https://www.youtube.com/shorts/SzqSyZA9tu4','YouTube Shorts '+i('up',14))}${ext('https://www.youtube.com/watch?v=OCX8f9O8upc',T('Ver episodio','Full episode','观看完整版')+i('up',14))}</div>
+ <div class="sources">${ext(short,'YouTube Shorts '+i('up',14))}${ext('https://www.youtube.com/watch?v=OCX8f9O8upc',T('Ver episodio','Full episode','观看完整版')+i('up',14))}</div>
  ${btn('one',T('Practicar conmigo','Practice with me','跟我练习'))}</div>`,'movie')
+ const start=dialog.querySelector('.clipFrame .play'),notice=dialog.querySelector('.clipNotice')
+ clipPlayer=createClipPlayer(dialog.querySelector('video'),state=>{
+  start.hidden=state!=='start'
+  notice.hidden=state!=='error'&&state!=='slow'
+  if(!notice.hidden)notice.querySelector('p').textContent=state==='slow'
+   ?T('El video está tardando en cargar.','The video is taking a while to load.','视频加载较慢。')
+   :T('No se pudo reproducir el video.','The video couldn’t play.','视频暂时无法播放。')
+ })
+ if(playOnOpen)clipPlayer.play()
 }
 const questions=()=>[
  [T('¿Qué significa 你好？','What does 你好 mean?','你好是什么意思？'),T('Gracias','Thanks','感谢'),T('Hola','Hello','问好'),T('Adiós','Goodbye','道别')],
@@ -724,6 +744,7 @@ async function route(){
  else if(['quiz','clip','group','one','online','site','advice','fair','trip','hsk'].includes(hash)){
   if(hash==='hsk'){chooseSubject('zh');if($('#program').hidden)await act('hsk');else $('.syllabus').scrollIntoView()}
   else if(['fair','trip'].includes(hash)){$('#cursos').scrollIntoView()}
+  else if(hash==='clip')showClip(false)
   else await act(hash)
  }else if(Object.hasOwn(nav(),hash)||['inicio','tarifas','familia','baimumu','colaboraciones'].includes(hash))document.getElementById(hash).scrollIntoView()
 }
@@ -762,8 +783,10 @@ async function act(value){
  case 'book':showBook();break
  case 'close':close();break
  case 'cart':showCart();break
- case 'clip':showClip();break
- case 'listen':{const v=$('video');v.currentTime=11.05;await v.play();break}
+ case 'clip':showClip(true);break
+ case 'play-clip':clipPlayer?.play();break
+ case 'retry-clip':clipPlayer?.retry();break
+ case 'listen':clipPlayer?.play(11.05);break
  case 'courses':close();$('#cursos').scrollIntoView();break
  case 'classes':$('#clases').scrollIntoView();break
  case 'add':if(!cart.includes(k))cart.push(k);setCart();showCart();break

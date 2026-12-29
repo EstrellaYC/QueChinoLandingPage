@@ -188,6 +188,12 @@ dialog::backdrop{background:#080908a8;backdrop-filter:blur(6px)}
 #toast{background:var(--ink);color:white;position:fixed;bottom:32px;left:50%;transform:translateX(-50%);z-index:10}
 .in video{display:block;width:100%;max-height:44svh;background:#000;aspect-ratio:4/3}
 .movie .in{padding:0}
+.clipFrame{position:relative;background:#000}
+.clipFrame .play{background:var(--yellow);color:var(--ink);border:none;box-shadow:0 2px 16px #0004}
+.clipFrame .play:focus-visible{outline:3px solid white}
+.clipNotice{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 20px;padding:14px 16px 6px;background:#ffedb0}
+.clipNotice p{width:100%;text-align:center;margin:0;font-size:15px}
+.clipNotice a,.clipNotice button{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .lesson{padding:24px 32px 32px}
 .lesson>strong{font-size:24px}
 .lesson p{margin:6px 0}
