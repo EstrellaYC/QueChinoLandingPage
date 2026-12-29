@@ -1,0 +1,148 @@
+{
+  "sources": [
+    { "title": "HSK 3.0 · 考试大纲 (PDF)", "url": "https://download.chinesetest.cn/newhsk-site/Syllabus/H_DG_1110.pdf" },
+    { "title": "HSK · Chinese Testing International", "url": "https://www.chinesetest.cn/hsk" },
+    { "title": "GF 0025—2021 · 教育部", "url": "https://www.moe.gov.cn/jyb_xwfb/gzdt_gzdt/s5987/202103/t20210329_523304.html" }
+  ],
+  "es": {
+    "intro": "Diseñé esta ruta a partir del HSK 3.0. En cada etapa practicamos con una escena de mis videos y cerramos con una tarea que puedes hacer en chino. La prueba de nivel te orienta y no otorga una certificación oficial.",
+    "levels": [
+      {
+        "name": "HSK 1",
+        "focus": "Tu primer pedido en chino",
+        "goal": "Practica los tonos con pinyin, reconoce los primeros caracteres y usa números y preguntas con 多少 para pedir y entender precios.",
+        "project": "En el mercado chino de México, elige dos productos, pregunta cuánto cuestan y repite el total en voz alta."
+      },
+      {
+        "name": "HSK 2",
+        "focus": "De Shanghái a Shenzhen en tren",
+        "goal": "Lee horarios, pregunta cómo llegar y compara dos rutas con 比. Aprende a reconocer la hora y la dirección cuando te contestan.",
+        "project": "Elige un tren y manda un mensaje a quien va por ti con la hora y el punto de encuentro."
+      },
+      {
+        "name": "HSK 3",
+        "focus": "Algo se quedó en el hotel",
+        "goal": "Describe objetos, cuenta en qué orden pasó todo con 先 y 然后 y pide ayuda por teléfono o por escrito.",
+        "project": "Llama a la recepción del hotel de Shenzhen para localizar una mochila y deja un mensaje de dos frases con los datos clave."
+      },
+      {
+        "name": "HSK 4",
+        "focus": "De compras en Huaqiangbei",
+        "goal": "Sigue una demostración, pregunta qué incluye el precio y usa 虽然…但是… para explicar las ventajas y desventajas de una compra.",
+        "project": "Compara dos modelos de audífonos y escribe una reseña breve para alguien que los necesita para trabajar."
+      },
+      {
+        "name": "HSK 5",
+        "focus": "¿Cuánto se gana en Shanghái?",
+        "goal": "Sigue una entrevista sobre trabajo, distingue sueldo base y prestaciones, y sustenta una opinión con detalles de la conversación.",
+        "project": "Compara dos ofertas de empleo. Graba cuál elegirías y escribe qué dato te falta para tomar la decisión."
+      },
+      {
+        "name": "HSK 6",
+        "focus": "Una reunión en Bauma China",
+        "goal": "Lee una ficha técnica, detecta condiciones en una propuesta comercial y formula una contrapropuesta con el tono adecuado.",
+        "project": "Simula una reunión con un proveedor de maquinaria. Negocia un plazo de entrega y confirma por correo qué se acordó y qué sigue pendiente."
+      },
+      {
+        "name": "HSK 7–9",
+        "focus": "Lo que se pierde al traducir",
+        "goal": "Contrasta entrevistas y reportajes, identifica ironías e ideas implícitas y adapta el registro al interpretar y traducir.",
+        "project": "Prepara una pieza bilingüe sobre automatización en China. Interpreta un fragmento, traduce el comentario al mandarín y defiende dos decisiones de traducción."
+      }
+    ]
+  },
+  "en": {
+    "intro": "I built this learning path around the HSK 3.0 syllabus. At each stage we work with a scene from my videos and finish with a task you can do in Mandarin. The placement quiz gives you a starting point without awarding an official certificate.",
+    "levels": [
+      {
+        "name": "HSK 1",
+        "focus": "Your first order in Mandarin",
+        "goal": "Practice tones with pinyin, recognize your first characters and use numbers and questions with 多少 to ask about prices and understand the answers.",
+        "project": "At a Chinese market in Mexico, pick two items, ask how much they cost and repeat the total out loud."
+      },
+      {
+        "name": "HSK 2",
+        "focus": "From Shanghai to Shenzhen by train",
+        "goal": "Read timetables, ask for directions and compare routes with 比. Listen for times and directions in the reply.",
+        "project": "Choose a train and text the person picking you up with the time and meeting point."
+      },
+      {
+        "name": "HSK 3",
+        "focus": "You left something at the hotel",
+        "goal": "Describe objects, use 先 and 然后 to put events in order and ask for help over the phone or in writing.",
+        "project": "Call the front desk of a Shenzhen hotel about a missing backpack and leave a two-sentence message with the key details."
+      },
+      {
+        "name": "HSK 4",
+        "focus": "Shopping in Huaqiangbei",
+        "goal": "Follow a product demo, ask what the price includes and use 虽然…但是… to explain the pros and cons of a purchase.",
+        "project": "Compare two pairs of headphones and write a short review for someone who needs them for work."
+      },
+      {
+        "name": "HSK 5",
+        "focus": "What do people earn in Shanghai?",
+        "goal": "Follow an interview about work, distinguish base pay from benefits and support your opinion with details from the conversation.",
+        "project": "Compare two job offers. Record which one you’d take and write down what you still need to know before deciding."
+      },
+      {
+        "name": "HSK 6",
+        "focus": "A meeting at Bauma China",
+        "goal": "Read a spec sheet, spot conditions in a business proposal and choose the right tone for a counteroffer.",
+        "project": "Role-play a meeting with an equipment supplier. Negotiate a delivery date and email a summary of the agreements and open questions."
+      },
+      {
+        "name": "HSK 7–9",
+        "focus": "What gets lost in translation",
+        "goal": "Compare interviews and news reports, pick up on irony and implied meanings, and adapt your register when interpreting and translating.",
+        "project": "Produce a bilingual story on automation in China. Interpret an excerpt, translate the commentary into Mandarin and defend two translation choices."
+      }
+    ]
+  },
+  "zh": {
+    "intro": "我参考 HSK 3.0 考试大纲设计了这套课程。每个阶段，我们都会从我拍的视频里选一个场景来练习，最后由你用中文完成一项任务。分班小测仅供选课参考，不颁发官方证书。",
+    "levels": [
+      {
+        "name": "HSK 1",
+        "focus": "第一次用中文买东西",
+        "goal": "借助拼音练习声调，认识常用汉字，学会用“多少”问价，听懂对方报出的数字。",
+        "project": "在墨西哥的华人市场选两样东西，问问价格，再大声说出总价。"
+      },
+      {
+        "name": "HSK 2",
+        "focus": "从上海坐火车去深圳",
+        "goal": "看懂列车时刻表，学会问路，用“比”比较两条路线，听出对方说的时间和方向。",
+        "project": "选一趟列车，给来接你的人发条消息，约好见面的时间和地点。"
+      },
+      {
+        "name": "HSK 3",
+        "focus": "东西落在酒店了",
+        "goal": "描述物品的特征，用“先”和“然后”说清事情的经过，学会打电话或写留言求助。",
+        "project": "打电话给深圳一家酒店的前台，请工作人员帮忙找背包，再用两句话写下关键信息。"
+      },
+      {
+        "name": "HSK 4",
+        "focus": "去华强北买电子产品",
+        "goal": "听懂产品演示，问清报价包含哪些东西，用“虽然……但是……”说明商品的优缺点。",
+        "project": "比较两款耳机，给需要用耳机办公的人写一篇简短的测评。"
+      },
+      {
+        "name": "HSK 5",
+        "focus": "在上海工作能挣多少钱？",
+        "goal": "听懂职场访谈，分清基本工资和福利待遇，引用访谈中的细节来支持自己的观点。",
+        "project": "比较两份工作，录音说明你更倾向于哪一份，再写下做决定前还需要了解的信息。"
+      },
+      {
+        "name": "HSK 6",
+        "focus": "在上海宝马展上谈生意",
+        "goal": "读懂产品参数表，找出商务方案中的附加条件，用得体的语气提出替代方案。",
+        "project": "模拟与机械设备供应商的会谈。协商交货日期，再发邮件确认双方已达成的共识和待解决的问题。"
+      },
+      {
+        "name": "HSK 7–9",
+        "focus": "翻译时，哪些意思容易丢？",
+        "goal": "对照访谈和新闻报道，辨别反讽和言外之意，在口译和笔译中根据场合调整语体。",
+        "project": "制作一则关于中国自动化发展的双语报道。为片段做口译，把解说词译成中文，并说明两处译法的选择依据。"
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+import core from './dist/server/index.js'
+import {resolveIdentity,accountRoute} from './account.mjs'
+import {socialProviders} from './social.mjs'
+
+const error=status=>Response.json({error:status===503?'unavailable':'closed'},{status,headers:{'Cache-Control':'no-store'}})
+export async function app(req,env,execution={}){
+ const url=new URL(req.url)
+ if(!/^\/baimu(?:\/|$)/.test(url.pathname))return error(404)
+ if(env.BAIMU_ORIGIN!==url.origin || (url.protocol!=='https:'&&url.hostname!=='127.0.0.1'))return error(403)
+ try{
+  if(/^\/baimu\/api\/account(?:\/|$)/.test(url.pathname))return await accountRoute(req,env,execution.ip||'unknown')
+  url.pathname=url.pathname.slice(6)||'/'
+  if(url.pathname.startsWith('//'))return error(404)
+  const protectedRoute=/^\/(?:admin(?:\/|\.html)?$|api\/(?:portal|admin|slots|google|study)(?:\/|$))/.test(url.pathname)
+  const identity=protectedRoute?await resolveIdentity(req,env):null
+  const inner=new Request(url,{method:req.method,headers:req.headers,body:req.body,duplex:'half',signal:req.signal})
+  return await core.fetch(inner,{...env,BASE_PATH:'/baimu',PROVIDERS:socialProviders(env)},execution,identity)
+ }catch{
+  return error(503)
+ }
+}

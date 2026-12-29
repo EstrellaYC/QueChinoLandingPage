@@ -1,0 +1,42 @@
+import {getStore} from '@netlify/blobs'
+import {blobApp} from '../../baimu/blob-store.mjs'
+import {app} from '../../baimu/app.mjs'
+import {postgresDB} from '../../baimu/postgres.mjs'
+import {createPool} from '../../baimu/migrate.mjs'
+
+let database
+const failure=status=>Response.json({error:status===503?'unavailable':'closed'},{status,headers:{'cache-control':'no-store'}})
+
+export default async function baimu(req,context){
+ try{
+  const url=new URL(req.url)
+  const origin=process.env.BAIMU_ORIGIN||'https://www.quechino.com'
+  if(url.origin!==origin){
+   if(url.origin==='https://quechino.com'&&origin==='https://www.quechino.com'&&req.method==='GET'&&url.pathname.startsWith('/baimu/'))return Response.redirect(origin+url.pathname+url.search,302)
+   return failure(403)
+  }
+  // Rewrites may preserve the original path or expose the function suffix.
+  const path=url.pathname.replace(/^\/\.netlify\/functions\/baimu\//,'/baimu/')
+  if(!/^\/baimu\/(api\/|admin(?:\.html|\/)?$)/.test(path))return failure(404)
+  if(path!==url.pathname){
+   url.pathname=path
+   req=new Request(url,{method:req.method,headers:req.headers,body:req.body,duplex:'half',signal:req.signal})
+  }
+  const env={BAIMU_ORIGIN:origin,BAIMU_ADMIN_ID:process.env.BAIMU_ADMIN_ID}
+  const execution={ip:context.ip}
+  if(process.env.BAIMU_STORAGE!=='postgres'){
+   const store=getStore({name:'baimu-v1',consistency:'strong'})
+   return await blobApp(req,env,execution,store)
+  }
+  // Switch only after migrating accounts. Never use Quechino's checkout credentials.
+  if(!process.env.BAIMU_DATABASE_URL)return failure(503)
+  database??=postgresDB(createPool({BAIMU_DATABASE_URL:process.env.BAIMU_DATABASE_URL}))
+  for(const name of ['GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','FACEBOOK_APP_ID','FACEBOOK_APP_SECRET',
+   'WECHAT_APP_ID','WECHAT_APP_SECRET','GOOGLE_VAULT_KEY','GOOGLE_TEACHER_EMAIL','STRIPE_RESTRICTED_KEY',
+   'STRIPE_LINKS_JSON','STRIPE_WEBHOOK_SECRET','STRIPE_ACCOUNT_LABEL','PAYMENT_MODE','OPEN_PACKAGES']){
+    env[name]=process.env['BAIMU_'+name]
+  }
+  if(context.waitUntil)execution.waitUntil=context.waitUntil.bind(context)
+  return await app(req,{...env,CLASS_TAX_MODE:'inclusive',DB:database},execution)
+ }catch{return failure(503)}
+}

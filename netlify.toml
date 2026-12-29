@@ -14,8 +14,58 @@
   to = "/.netlify/functions/:splat"
   status = 200
 
+# Keep the Quechino fallback below the explicit lesson pages.
+[[redirects]]
+  from = "/baimu/api/*"
+  to = "/.netlify/functions/baimu/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/baimu/admin"
+  to = "/.netlify/functions/baimu/admin"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/baimu/admin.html"
+  to = "/.netlify/functions/baimu/admin"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/baimu"
+  to = "/baimu/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/baimu/alumno"
+  to = "/baimu/alumno.html"
+  status = 200
+
+[[redirects]]
+  from = "/baimu/estudio"
+  to = "/baimu/estudio.html"
+  status = 200
+
+[[redirects]]
+  from = "/baimu/privacidad"
+  to = "/baimu/privacidad.html"
+  status = 200
+
 # SPA 重定向：所有路由都指向 index.html（新增）
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
+[functions.baimu]
+  node_bundler = "esbuild"
+  external_node_modules = ["pg", "sql.js", "@netlify/blobs"]
+
+[[headers]]
+  for = "/baimu/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
