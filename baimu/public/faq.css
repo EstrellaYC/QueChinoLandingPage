@@ -1,6 +1,6 @@
 #bm-faq{--bm-gap:clamp(12px,2vw,28px);--bm-bottom:max(var(--bm-gap),env(safe-area-inset-bottom));color:var(--ink)}
 .bm-launch{display:flex;align-items:center;gap:9px;position:fixed;right:var(--bm-gap);bottom:var(--bm-bottom);z-index:4;background:var(--yellow);color:var(--ink);font-size:15px;font-weight:750;border:1.5px solid var(--ink);padding:13px 18px;border-radius:40px;box-shadow:0 5px 24px #0003}
-#bm-chat{--bm-height:100dvh;position:fixed;inset:auto var(--bm-gap) calc(var(--bm-bottom) + var(--bm-lift,0px)) auto;width:min(395px,100vw - 2 * var(--bm-gap));height:min(558px,var(--bm-height) - var(--bm-bottom) - var(--bm-gap));max-height:none;margin:0;padding:0;border:1px solid var(--ink);border-radius:18px;font-size:15px;line-height:1.45;background:var(--paper);overflow:hidden}
+#bm-chat{--bm-height:100dvh;position:fixed;inset:auto var(--bm-gap) calc(var(--bm-bottom) + var(--bm-lift,0px)) auto;width:min(395px,100% - 2 * var(--bm-gap));height:min(558px,var(--bm-height) - var(--bm-bottom) - var(--bm-gap));max-height:none;margin:0;padding:0;border:1px solid var(--ink);border-radius:18px;font-size:15px;line-height:1.45;background:var(--paper);overflow:hidden}
 #bm-chat[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 #bm-chat::backdrop{background:#0808045c;backdrop-filter:none}
 #bm-chat button{outline-offset:2px}
