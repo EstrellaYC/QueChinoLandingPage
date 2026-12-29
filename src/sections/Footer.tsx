@@ -1,11 +1,11 @@
 import { Instagram, Youtube, Music, Mail, Heart, Linkedin, Hash, MessageCircle, Users, MessageSquare } from 'lucide-react';
 
 const socialLinks = [
-  { icon: Instagram, href: 'https://instagram.com/baimucn', label: 'Instagram' },
-  { icon: Youtube, href: 'https://youtube.com/@baimucn', label: 'YouTube' },
-  { icon: Music, href: 'https://tiktok.com/@baimucn', label: 'TikTok' },
+  { icon: Instagram, href: 'https://www.instagram.com/baimuuuuu/', label: 'Instagram' },
+  { icon: Youtube, href: 'https://www.youtube.com/@baimuuuuu', label: 'YouTube' },
+  { icon: Music, href: 'https://www.tiktok.com/@baimuuuuu', label: 'TikTok' },
   { icon: Linkedin, href: 'https://www.linkedin.com/in/jorgebenitezp/', label: 'LinkedIn' },
-  { icon: Hash, href: 'https://www.threads.com/@baimucn', label: 'Threads' },
+  { icon: Hash, href: 'https://www.threads.com/@baimuuuuu', label: 'Threads' },
   { icon: MessageSquare, href: 'https://discord.gg/a429Kb3wra', label: 'Discord' },
 ];
 

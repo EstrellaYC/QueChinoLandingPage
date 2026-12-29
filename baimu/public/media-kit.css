@@ -49,6 +49,64 @@ footer a:hover{text-decoration:underline}
  h1{font-size:clamp(47px,10vw,72px)}.overline{letter-spacing:1px}
  .tools{margin:0;gap:9px}button{padding:12px}
 }
+button:disabled{opacity:.6;cursor:wait}
+#stats,#performance,#audience,#background{margin-top:clamp(36px,6vw,72px)}
+.platforms,.results,.groups,#background{display:grid;gap:24px}
+.platforms{grid-template-columns:repeat(4,minmax(0,1fr));margin:24px 0 14px;gap:1px;background:var(--line);border:1px solid var(--line)}
+.platforms>div{display:flex;flex-direction:column;padding:clamp(15px,2vw,29px);background:var(--paper);overflow-wrap:anywhere}
+.platforms .combined{justify-content:center;background:var(--yellow);font-weight:600}
+.platforms strong,.count,.campaign-result strong{display:block;font:normal clamp(36px,4vw,60px)/1.05 var(--title);font-variant-numeric:tabular-nums}
+.combined strong{font-size:clamp(35px,4.3vw,60px);margin-bottom:8px}
+.platforms span{font-size:15px;line-height:1.35}
+.profile h3{font-size:17px}
+.profile p{margin-top:6px}
+#stats small{display:block;margin-top:auto;padding-top:12px;color:#575750;font-weight:650;font-size:12px}
+.source,.history-note,.campaign-result small{color:#575750;font-size:14px;line-height:1.4}
+.results{grid-template-columns:repeat(3,minmax(0,1fr));gap:3.5%}
+.results article,.groups article{border-top:4px solid var(--ink);display:flex;flex-direction:column;align-items:start}
+#stats article>*{width:100%}
+#stats article h3{font-size:clamp(20px,2.1vw,26px);letter-spacing:-.02em}
+.dates{font-weight:600;font-size:14px}
+.count{margin:28px 0 3px}
+#stats .units{font-weight:600;color:var(--ink);line-height:1.3;text-wrap:balance}
+#stats .diff{width:fit-content;margin:10px 0 0;background:var(--jade);color:var(--ink);padding:4px 9px;font-weight:700;font-size:14px}
+#stats dl,.bars{margin:20px 0;font-size:15px;font-variant-numeric:tabular-nums}
+#stats dl>div,.bars>div{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-bottom:1px solid var(--line);padding:7px 0}
+dd{font-weight:700;margin:0}
+.groups,#background{grid-template-columns:1fr 1fr;gap:8%}
+#stats .bars{margin-bottom:0}
+.bars>div{align-items:center}
+.bars span{flex:0 1 30%}
+.bars b{min-width:5ch;text-align:right}
+meter{flex:1;min-width:0;width:50%;height:14px;background:transparent;border:none}
+meter::-webkit-meter-bar{background:#dfded5;border:0;border-radius:0}
+meter::-webkit-meter-optimum-value{background:#167968}
+meter::-moz-meter-bar{background:#167968}
+#background{border-top:4px solid var(--ink);padding-top:26px}
+#background p{font-size:18px}
+.campaign-result{margin-top:14px}
+.campaign-result strong{display:inline;font-size:19px;font-weight:700;font-family:inherit;color:var(--ink)}
+#archive{margin-bottom:32px}
+summary{cursor:pointer;font-size:19px;font-weight:700;padding-block:12px}
+.history-scroll{overflow-x:auto}
+table{font-size:14px;width:100%;border-collapse:collapse}
+caption{text-align:left;font-weight:700;font-size:17px;margin:14px 0}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+thead th{background:var(--ink);color:var(--paper)}
+.history-note{margin-top:12px}
+@media screen and (max-width:930px){
+ .platforms{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .results,.groups,#background{grid-template-columns:1fr;gap:12px}
+ .results article,.groups article{display:block}
+ #stats article>*{max-width:none}
+ .count{margin-top:14px;font-size:48px}
+ .profile h3,.platforms span{font-size:14px}
+ .platforms strong{font-size:clamp(26px,7.5vw,42px)}
+ .source{font-size:13px}
+ .bars span{flex-basis:36%}
+ #background p{font-size:16px}
+ #mail{overflow-wrap:anywhere}
+}
 @page{size:A4;margin:12mm}
 @media print{
  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
@@ -63,4 +121,18 @@ footer a:hover{text-decoration:underline}
  article{margin-top:3mm;padding-top:3mm}
  footer{padding:4mm 0 0;gap:3mm;border-width:2px;grid-template-columns:1fr}
  #mail{font-size:17pt}footer p{max-width:none}.social{font-size:10pt}
+ #stats,#background{margin-top:7mm}
+ .platforms{margin:4mm 0 2mm}
+ .platforms>div{padding:3mm}
+ .platforms strong,.count{font-size:23pt}
+ .platforms span,.profile h3,#stats small,.source,.history-note,.campaign-result small,.dates{font-size:8.5pt}
+ #performance,#audience,#archive{break-before:page;margin:0}
+ #stats article h3,summary,.campaign-result strong,caption{font-size:12pt}
+ #stats dl,.bars,#stats .diff,#background p,table{font-size:9pt}
+ #stats dl,.bars{margin:3mm 0}
+ #stats dl>div,.bars>div,th,td{padding:1.4mm 1mm}
+ .count{margin:3mm 0 1mm}
+ .history-scroll{overflow:visible}
+ .history-note,.campaign-result{margin-top:2mm}
+ footer,article,#background{break-inside:avoid}
 }

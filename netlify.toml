@@ -54,6 +54,12 @@
   status = 200
 
 [[redirects]]
+  from = "/baimu/metricas.json"
+  to = "https://raw.githubusercontent.com/EstrellaYC/QueChinoLandingPage/baimu-metricas/metricas.json"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/baimu/privacidad"
   to = "/baimu/privacidad.html"
   status = 200

@@ -18,7 +18,7 @@ const currency="mxn"
 const defaults={currency,kind:'config',id:'settings',zone:'America/Mexico_City',days:[1,2,3,4,5],hours:[9,10,11,17,18,19],closed:[],
  prices:{one:59900,advice:120000,online:300000,group:149000,fair:0,trip:0},
  intro:{es:'Soy Baimu, intérprete y profe de mandarín. Te enseño el chino que uso en la calle, en los negocios y en mis videos.',en:'I’m Baimu, a Mandarin teacher and interpreter. Learn the Chinese I use on the street, in business and in my videos.',zh:'我是白暮，来自墨西哥，是一名语言老师和口译员。想学西班牙语，还是中文？跟我一起，从真实对话开始。'},
- socials:{YouTube:'https://youtube.com/@baimucn',Instagram:'https://www.instagram.com/baimuuuuu/',TikTok:'https://tiktok.com/@baimucn',Facebook:'https://www.facebook.com/433079303229744',LinkedIn:'https://www.linkedin.com/in/jorgebenitezp/',Threads:'https://www.threads.com/@baimucn',Xiaohongshu:'https://www.xiaohongshu.com/user/profile/64fbbcfb00000000050016c5',Douyin:'https://v.douyin.com/iL8X1GdJ/','¡QuéChino!':'https://www.quechino.com/',Linktree:'https://linktr.ee/baimu'},
+ socials:{YouTube:'https://www.youtube.com/@baimuuuuu',Instagram:'https://www.instagram.com/baimuuuuu/',TikTok:'https://www.tiktok.com/@baimuuuuu',Facebook:'https://www.facebook.com/433079303229744',LinkedIn:'https://www.linkedin.com/in/jorgebenitezp/',Threads:'https://www.threads.com/@baimuuuuu',Xiaohongshu:'https://www.xiaohongshu.com/user/profile/64fbbcfb00000000050016c5',Douyin:'https://v.douyin.com/iL8X1GdJ/','¡QuéChino!':'https://www.quechino.com/',Linktree:'https://linktr.ee/baimu'},
  contact:'baimuxd@gmail.com',salesOpen:false,policy:{es:'',en:'',zh:''},hero:'shenzhen'}
 
 // The initial teaching schedule belongs to this deployment. A schedule
