@@ -37,12 +37,18 @@ async function clean(db){
  const now=Date.now()
  await db.batch(['auth_limits','auth_sessions','auth_states'].map(table=>db.prepare('DELETE FROM '+table+' WHERE expires<=?').bind(now)))
 }
+// Non-secret reference for the owner to identify their account from a phone.
+// The server determines the reference. A client cannot submit one for access.
+export const accountReference=id=>'QC-'+hash('quechino/baimu/account/v1/'+id).slice(0,32).toUpperCase()
 export async function resolveIdentity(req,env){
  const token=getCookie(req,tokenName)
  if(!token)return null
  const user=await lookup(env.DB,'SELECT u.id, u.email FROM auth_sessions s JOIN auth_users u ON s.actor=u.id AND s.revision=u.revision WHERE s.id=? AND s.expires>?',hash(token),Date.now())
  if(!user)return null
- return {...user,admin:!!env.BAIMU_ADMIN_ID&&env.BAIMU_ADMIN_ID===user.id}
+ const reference=accountReference(user.id)
+ const admin=env.BAIMU_ADMIN_ID?env.BAIMU_ADMIN_ID===user.id:
+   !!env.BAIMU_OWNER_DIGEST&&hash(reference)===env.BAIMU_OWNER_DIGEST
+ return {...user,reference,admin}
 }
 async function session(req,db,user,res){
  const token=random(),prev=getCookie(req,tokenName)

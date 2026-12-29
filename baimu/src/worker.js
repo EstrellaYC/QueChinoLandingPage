@@ -160,7 +160,7 @@ export default {
    }
    const emailAddress=identity?.email||''
    const params=Object.fromEntries(url.searchParams)
-   const ctx={path,post,b,env,actor,pay,emailAddress,isOwner:!!identity?.admin,params,origin:base,admin:path==='/api/admin',execution}
+   const ctx={path,post,b,env,actor,pay,emailAddress,isOwner:!!identity?.admin,accountRef:params.admin==='1'?identity?.reference:undefined,params,origin:base,admin:path==='/api/admin',execution}
    ctx.google=await gRead(env)
    if(!post&&(path==='/api/config'||!actor)){
     const row=await env.DB.prepare("SELECT body FROM docs WHERE id='settings'").first()

@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {blobApp} from './blob-store.mjs'
+import {createHash} from 'node:crypto'
 
 const origin='https://www.quechino.com'
 const env={BAIMU_ORIGIN:origin,PAYMENT_MODE:'live',OPEN_PACKAGES:'live',STRIPE_WEBHOOK_SECRET:'whsec_test',STRIPE_RESTRICTED_KEY:'rk_live_test',GOOGLE_CLIENT_ID:'sample',GOOGLE_CLIENT_SECRET:'sample'}
@@ -31,6 +32,29 @@ const student=n=>({email:n+'@example.test',password:'local-test-only-123',action
 const profile=name=>({action:'register',subject:'zh',name,market:'mx',lang:'es',zone:'America/Mexico_City'})
 const cookie=res=>res.headers.get('set-cookie').split(';')[0]
 const portal=async(store,id)=>(await send(store,'portal',null,id)).json()
+
+test('La referencia de la cuenta solo identifica al titular y no funciona como credencial',async t=>{
+ const store=fakeStore()
+ const path='portal?admin=1'
+ const read=async id=>(await send(store,path,null,id)).json()
+ const teacher=cookie(await send(store,'account',student('teacher')))
+ const other=cookie(await send(store,'account',student('guest')))
+ const ref=(await read(teacher)).accountRef
+ assert.match(ref,/^QC-[0-9A-F]{32}$/)
+ assert.notEqual((await read(other)).accountRef,ref)
+ assert.equal((await read('')).accountRef,undefined)
+ assert.equal((await portal(store,teacher)).accountRef,undefined)
+ assert.equal((await send(store,'admin',null,teacher)).status,403)
+ env.BAIMU_OWNER_DIGEST=createHash('sha256').update(ref).digest('hex')
+ t.after(()=>{delete env.BAIMU_OWNER_DIGEST})
+ assert.equal((await read(teacher)).isOwner,true)
+ assert.equal((await send(store,'admin',null,teacher)).status,200)
+ assert.equal((await send(store,'admin?admin=1&ref='+ref,null,other)).status,403)
+ assert.equal((await send(store,'admin',null,'baimu_session='+ref)).status,403)
+ const differentBrowser=cookie(await send(store,'account',{...student('teacher'),action:'signin'}))
+ assert.equal((await read(differentBrowser)).accountRef,ref)
+ assert.equal((await read(differentBrowser)).isOwner,true)
+})
 
 test('Blobs · altas simultáneas conservan ambas cuentas y los perfiles quedan aislados',async()=>{
  const store=fakeStore()

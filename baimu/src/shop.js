@@ -61,7 +61,7 @@ function configure(b){
  configure(b);return settings
 }
 
-async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAddress,isOwner,records,changes,payment,orderId,started,attempt,publicBlocks,google}){
+async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAddress,isOwner,accountRef,records,changes,payment,orderId,started,attempt,publicBlocks,google}){
  // A single owner manages both environments. Never use test credit or test
  // reservations in the commercial calendar, even when sales are paused.
  const ledgerMode=pay.test?'test':'live'
@@ -228,7 +228,7 @@ async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAdd
  if(!post){
   const view=await portal.portal(false,{},params.lang,params)
   if(!enabledMarkets[market])delete view.pendingUrl
-  return {...view,taxMode:pay.taxMode,policyVersion:settings.changedAt||0,beta:pay.test,authMode:'account',isOwner:!!isOwner,providers:env.PROVIDERS||[],signedIn:!!actor,canBuy:!!enabledMarkets[market]&&!s?.paused}
+  return {...view,taxMode:pay.taxMode,policyVersion:settings.changedAt||0,beta:pay.test,authMode:'account',isOwner:!!isOwner,accountRef,providers:env.PROVIDERS||[],signedIn:!!actor,canBuy:!!enabledMarkets[market]&&!s?.paused}
  }
  if(b.action==='register'){
   check(['es','zh'].includes(b.subject)&&languages.includes(b.lang))

@@ -22,7 +22,8 @@ export default async function baimu(req,context){
    url.pathname=path
    req=new Request(url,{method:req.method,headers:req.headers,body:req.body,duplex:'half',signal:req.signal})
   }
-  const env={BAIMU_ORIGIN:origin,BAIMU_ADMIN_ID:process.env.BAIMU_ADMIN_ID}
+  const env={BAIMU_ORIGIN:origin,BAIMU_ADMIN_ID:process.env.BAIMU_ADMIN_ID,
+   BAIMU_OWNER_DIGEST:process.env.BAIMU_OWNER_DIGEST||''}
   const execution={ip:context.ip}
   if(process.env.BAIMU_STORAGE!=='postgres'){
    const store=getStore({name:'baimu-v1',consistency:'strong'})

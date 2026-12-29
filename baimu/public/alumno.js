@@ -21,7 +21,8 @@ let selectedMarket=['mx','intl'].includes(query.get('market'))?query.get('market
 const preferred=()=>data?.student?.subject||selectedSubject
 const market=()=>preferred()==='es'?'intl':data?.student?.market||(data?.student&&data.market)||selectedMarket
 const countChoice=[1,4,8,12].includes(Number(query.get('count')))?Number(query.get('count')):null
-const params=(language=lang)=>new URLSearchParams({lang:language,subject:preferred(),market:market(),...(countChoice?{count:countChoice}:{})}).toString()
+const panelEntry=query.get('admin')==='1'
+const params=(language=lang)=>new URLSearchParams({lang:language,subject:preferred(),market:market(),...(panelEntry?{admin:1}:{}),...(countChoice?{count:countChoice}:{})}).toString()
 const portalPath=language=>'/alumno.html?'+params(language)
 const studyLink=()=>'/estudio.html?'+params()
 const marketLabels={mx:T('México · MXN','Mexico · MXN','墨西哥 · MXN'),intl:T('Internacional · USD','International · USD','国际 · USD')}
@@ -156,8 +157,25 @@ function profileForm(){
   ${logoutLink()}
  </form>`
 }
+function panelAccess(email){
+ const title=T('Panel docente','Teacher dashboard','教师后台')
+ const ownerNote=T('Inicia sesión con tu cuenta de trabajo. Si es tu primera vez, crea tu cuenta y guarda el código de recuperación en privado.','Sign in with your work account. If you are new, create your account and keep the recovery code private.','请使用工作账号登录。首次访问请先注册并妥善保管恢复码。')
+ const refNote=T('Esta cuenta aún no tiene acceso al panel. Para identificarla durante la configuración, copia únicamente la referencia que empieza por QC-.','This account does not yet have dashboard access. To identify it during setup, copy only the reference starting with QC-.','此账号还没有后台权限。设置时只需复制以 QC- 开头的账号编号。')
+ const detail=data.signedIn?`<div class="recovery-save">
+ <p>${refNote}</p><code class="account-ref" dir="ltr">${esc(data.accountRef)}</code>
+ ${action('copyRef',T('Copiar referencia','Copy reference','复制账号编号'),'btn yellow')}
+ <p id="ref-status" role="status"></p>
+ <p>${T('La referencia no da acceso por sí sola. Nunca compartas tu contraseña ni tu código de recuperación.','The reference alone cannot grant access. Keep your password and recovery code private.','仅凭此编号无法获得权限。请勿分享密码或恢复码。')}</p>
+ ${logoutLink()}</div>`:`<p>${ownerNote}</p>${account.view(accessMode,data.providers,email)}`
+ app.innerHTML=`<section id="welcome"><div class="wrap entrance"><div class="paper signin">
+ <div class="kicker">Báimù · 白暮</div><h1>${title}</h1>
+ ${detail}
+ <a class="plain" href="/alumno.html?lang=${lang}">${T('Ir a mis clases','Go to my lessons','前往我的课程')}</a>
+ </div></div></section>`
+}
 function access(){
  const email=$('#account [name=email]')?.value
+ if(panelEntry)return panelAccess(email)
  const content=data.signedIn?profileForm():account.view(accessMode,data.providers,email)
  app.innerHTML=`<section id="welcome"><div class="wrap entrance"><div class="paper signin">
  <div class="guide-row"><div class="kicker">${T('Portal del alumno','Student portal','学员中心')}</div>${guideEntry()}</div>
@@ -381,7 +399,9 @@ async function reload(force=false){
    online=true
    if(reset){dialog.close();app.innerHTML='';window.scrollTo(0,0)}
    header()
-   if(data.student){
+   if(panelEntry){
+    if(reset||force||previous.accountRef!==snapshot.accountRef)access()
+   }else if(data.student){
     dashboard()
     if(dialog.open){
      if(mode==='buy'&&(pricesChanged(data,previous)||data.taxMode!==previous.taxMode||data.policy!==previous.policy))alertBox(T('Las condiciones cambiaron. Revisa la compra de nuevo.','Terms changed. Please review the purchase again.','购买条件已更新，请重新确认。'))
@@ -452,6 +472,16 @@ document.addEventListener('click',async ev=>{
    else $('.account-tab[aria-pressed=true]').focus({preventScroll:true})
    break
   case 'password':account.reveal();break
+  case 'copyRef':{
+   const status=$('#ref-status')
+   try{
+    await navigator.clipboard.writeText(data.accountRef)
+    status.textContent=T('Referencia copiada.','Reference copied.','已复制编号。')
+   }catch{
+    status.textContent=T('Mantén pulsada la referencia para copiarla.','Press and hold the reference to copy it.','请长按编号复制。')
+   }
+   break
+  }
   case 'copyCode':await account.copyCode();break
   case 'continue':
    if(!savingCode)return

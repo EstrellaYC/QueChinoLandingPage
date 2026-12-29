@@ -277,7 +277,7 @@ dialog::backdrop{background:#11110ebe;backdrop-filter:blur(5px)}
 .recovery-save{gap:14px}
 .recovery-save h2{margin:0}
 .recovery-save h2:focus{outline:0}
-#recovery-value{background:var(--ink);padding:18px;color:var(--jade);font-weight:600;letter-spacing:.025em;user-select:all;word-break:break-all;border-radius:8px;font-size:1.05rem}
+#recovery-value,.account-ref{background:var(--ink);padding:18px;color:var(--jade);font-weight:600;letter-spacing:.025em;user-select:all;word-break:break-all;border-radius:8px;font-size:1.05rem}
 #code-status{color:#105844}
 #code-status:empty{display:none}
 button.end-session{width:100%;min-height:44px}
