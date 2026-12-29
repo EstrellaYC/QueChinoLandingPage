@@ -47,10 +47,10 @@ export default function TrialClass() {
       {/* Background Image */}
       <div className="absolute inset-0">
         <img
-          src="/online-class.jpg"
-          alt="Clase en línea"
-          className="w-full h-full obTrialject-cover"
-          style={{ filter: 'blur(2px)', opacity: 0.8 }}
+          src="/baimu/lesson.webp"
+          alt=""
+          className="w-full h-full object-cover"
+          style={{ filter: 'blur(2px)', opacity: 0.8, objectPosition: '69% 20%' }}
         />
       </div>
 
@@ -71,7 +71,7 @@ export default function TrialClass() {
           </h2>
 
           <p className="animate-item text-base sm:text-xl text-white/80 mb-8 sm:mb-10 max-w-md sm:max-w-2xl mx-auto">
-            Entra a nuestra clase de prueba gratuita y experimenta nuestro método de enseñanza. ¡Sin compromiso!
+            Preguntar cuánto cuesta algo en chino es una cosa. Entender la respuesta y animarte a regatear es otra. Ven a practicar conmigo en la clase de prueba gratuita.
           </p>
 
           {/* Play Button */}

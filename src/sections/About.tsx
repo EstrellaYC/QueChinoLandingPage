@@ -103,9 +103,10 @@ export default function About() {
           <div ref={imageRef} className="relative">
             <div className="relative rounded-3xl overflow-hidden shadow-brand-lg">
               <img
-                src="/baimu.png"
-                alt="Baimu - Fundador de ¡QuéChino!"
+                src="/baimu/yuyuan.webp"
+                alt="Báimù sonriendo en Yuyuan, Shanghái"
                 className="w-full h-auto object-cover"
+                style={{ aspectRatio: '434 / 475', objectPosition: '87% center' }}
               />
               <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(80, 55, 51, 0.3), transparent)' }} />
             </div>
@@ -127,29 +128,29 @@ export default function About() {
           {/* Content */}
           <div ref={contentRef} className="lg:pl-8">
             <h2 className="animate-item text-4xl lg:text-5xl font-bold mb-6" style={{ color: '#503733' }}>
-              ¡Hola! Soy <span style={{ color: '#834b41' }}>Baimu</span>
+              ¡Hola! Soy <span style={{ color: '#834b41' }}>Báimù 白暮</span>
             </h2>
 
             <div className="space-y-4 text-lg leading-relaxed" style={{ color: '#503733cc' }}>
               <p className="animate-item">
-                Un chico de <strong style={{ color: '#503733' }}>Xalapa, Veracruz</strong> que a los <span className="font-bold" style={{ color: '#834b41' }}>19 años</span> comenzó a estudiar el idioma Chino Mandarín sin muchas expectativas… sin saber que cambiaría mi vida para siempre.
+                La primera vez que pisé China, en 2024, ya llevaba <strong style={{ color: '#503733' }}>cuatro años trabajando en mandarín</strong>. ¿Dónde lo aprendí? Aquí en México.
               </p>
 
               <p className="animate-item">
-                A los <span className="font-bold" style={{ color: '#834b41' }}>21</span> empecé a trabajar como <strong>intérprete Chino-Español</strong> para empresas chinas abriendo mercado en México, desempeñándome en una amplia variedad de industrias: ventas, construcción, cadena de suministro, entre muchas otras.
+                Me llamo Jorge Benítez y soy de <strong style={{ color: '#503733' }}>Xalapa, Veracruz</strong>. Empecé a estudiar chino en 2018, a los <span className="font-bold" style={{ color: '#834b41' }}>19 años</span>. A los 21 ya era asistente e intérprete del director regional de ventas de <strong>OPPO México</strong>.
               </p>
 
               <p className="animate-item">
-                A los <span className="font-bold" style={{ color: '#834b41' }}>23</span>, decidí empezar a compartir mi experiencia a través de redes sociales, con el objetivo de demostrar que <strong style={{ color: '#834b41' }}>el Chino Mandarín cambia vidas</strong>, y que estudiarlo no tiene por qué ser tan difícil como se cree.
+                Después trabajé en la cadena de suministro de <strong>Huawei</strong> para Latinoamérica. También he trabajado como intérprete para <strong>KUKA HOME</strong>. A los <span className="font-bold" style={{ color: '#834b41' }}>23</span> empecé a contar en redes lo que me pasaba por hablar chino.
               </p>
 
               <p className="animate-item">
-                Actualmente llevo más de <span className="font-bold" style={{ color: '#834b41' }}>6 años</span> de experiencia profesional en México y LATAM como intérprete para empresas de renombre como <strong>OPPO, KUKA HOME y Huawei</strong>.
+                Hoy, si me ves regateando un reloj en un video, puede que esa sea tu próxima clase. Escuchamos lo que me contestó el vendedor, lo desciframos juntos y luego <strong style={{ color: '#834b41' }}>te toca negociar a ti</strong>.
               </p>
 
               <div className="animate-item rounded-2xl p-6 mt-6" style={{ backgroundColor: '#ffffff' }}>
                 <p style={{ color: '#503733' }}>
-                  Y con la ayuda de mi esposa <strong style={{ color: '#834b41' }}>Yuchen</strong>, una china de Shanghái apasionada por el mundo LaChino y con más de 9 años de experiencia con el español, decidimos darle vida a este proyecto para demostrar algo muy simple:
+                  Mi esposa, <strong style={{ color: '#834b41' }}>Yuchen</strong>, es de Shanghái y lleva más de nueve años hablando español. Ella aprendió mi idioma y yo el suyo. Juntos creamos <strong>¡QuéChino!</strong> para compartir contigo algo que vivimos todos los días.
                 </p>
                 <p className="text-xl font-bold mt-3 text-center" style={{ color: '#834b41' }}>
                   Chinos y latinos tenemos más en común de lo que crees.

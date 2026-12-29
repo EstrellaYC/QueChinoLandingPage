@@ -107,7 +107,7 @@ export default function Hero() {
 
             <div ref={subtitleRef} className="mb-8">
               <p className="text-base sm:text-lg max-w-md mx-auto lg:mx-0" style={{ color: '#503733cc' }}>
-                Únete a nuestra comunidad de <span className="font-bold" style={{ color: '#834b41' }}>150,000+ LaChinos</span> y descubre que estudiar chino no tiene por qué ser difícil.
+                Soy Báimù. Aprendí mandarín en México y hoy te enseño con las conversaciones que grabo en China. Ya somos más de <span className="font-bold" style={{ color: '#834b41' }}>150,000 LaChinos</span>.
               </p>
             </div>
 
