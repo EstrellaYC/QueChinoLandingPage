@@ -1,0 +1,28 @@
+.trazos{container-type:inline-size}
+.trazos summary::after{content:"";width:10px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);flex:none;margin:-5px 5px 0}
+.trazos[open] summary::after{transform:rotate(225deg);margin-top:5px}
+.trazos-layout{display:grid;grid-template-columns:1fr min(48%,280px);gap:20px;align-items:start;padding-top:16px;border-top:1px solid var(--edge)}
+.trazos label{margin:0}
+.trazos select,.trazos button{border:1px solid #a7a69c;border-radius:5px;color:var(--ink);background:white;min-height:44px}
+.trazos select{display:block;margin-top:6px;width:100%;padding:8px;font:inherit;font-size:1rem;font-weight:400}
+.trazos-chars,.trazos-tools,.trazos-toggle{display:flex;gap:8px;align-items:center}
+.trazos-chars{margin-top:12px;flex-wrap:wrap}
+.trazos-chars button{min-width:50px;min-height:50px;font-size:1.65rem}
+.trazos-chars button[aria-pressed=true]{background:var(--jade);border-color:var(--ink);box-shadow:inset 0 -2px var(--ink)}
+.trazos label.trazos-toggle{width:fit-content;min-height:44px;cursor:pointer;margin:6px 0}
+.trazos-toggle input{width:19px;height:19px;margin:0;accent-color:#096957;cursor:pointer}
+.trazos-pad{container-type:inline-size}
+.trazos-grid{position:relative;isolation:isolate;aspect-ratio:1;border:1px solid #848778;background:linear-gradient(45deg,transparent 49.8%,#dce1d9 50%,transparent 50.2%),linear-gradient(-45deg,transparent 49.8%,#dce1d9 50%,transparent 50.2%),#fff;user-select:none;-webkit-user-select:none}
+.trazos-grid::before,.trazos-grid::after{content:"";position:absolute;inset:50% 0 0;border-top:1px dashed #b6c7c2}
+.trazos-grid::after{inset:0 0 0 50%;border:0;border-left:1px dashed #b6c7c2}
+.trazos-grid span,.trazos-grid canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.trazos-grid span{display:grid;place-items:center;color:#17645140;font:82cqi/1 KaiTi,STKaiti,"PingFang SC","Microsoft YaHei",sans-serif}
+.trazos-grid canvas{cursor:crosshair;touch-action:none}
+.trazos-tools{margin-top:10px}
+.trazos-tools button{flex:1;font-size:.94rem;font-weight:600}
+.trazos-tools :disabled{color:var(--muted);background:var(--paper);border-color:var(--edge)}
+@media(hover:hover){.trazos button:enabled:hover{border-color:var(--ink);background:#ffedaa}}
+@container(max-width:480px){
+ .trazos-layout{grid-template-columns:1fr;gap:14px}
+ .trazos-pad{justify-self:center;width:min(100%,280px)}
+}

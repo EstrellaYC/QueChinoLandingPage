@@ -130,7 +130,7 @@ function libraryFixture(t){
  const mark=(session,account,lesson)=>send(store,'portal',{action:'courseProgress',account,lesson},session)
  async function denied(session,status){
   const before=reads.length
-  for(const path of ['library','library/lessons','library/books/v1-book.pdf']){
+  for(const path of ['library','library/lessons','library/books/v1-book.pdf','library/books/v7-writing.pdf']){
    await get(session,path,status)
   }
   assert.equal(reads.length,before,'Solo se leen archivos privados una vez autorizado el perfil')
@@ -156,6 +156,8 @@ test('Biblioteca · el catálogo, las lecciones y el PDF exigen perfil y sesión
  assert.equal(await book.text(),pdf)
  const before=reads.length
  await get(ada,'library/books/inexistente.pdf',404)
+ await get(ada,'library/books/v1-teacher.pdf',404)
+ await get(ada,'library/books/v1-keys.pdf',404)
  assert.equal(reads.length,before)
  assert.equal((await send(store,'account',{action:'signout'},ada)).status,200)
  await denied(ada,401)
@@ -178,11 +180,13 @@ test('Biblioteca · solo se completan clases válidas del perfil propio sin dupl
   assert.deepEqual((await result.json()).done,lesson==='1-1'?['1-1']:['1-1','7-11'])
  }
  assert.ok([401,403,409].includes((await mark(leo,account,'1-2')).status))
- for(const lesson of ['0-1','8-1','1-0','1-6','1-12','1-1extra']){
+ for(const lesson of ['0-1','8-1','1-0','1-6','1-12','1-1extra','1-o0','7-o11','1-f12','2-f1','1-f0','6-b6','4-c12']){
   assert.ok([400,422].includes((await mark(ada,account,lesson)).status),lesson)
  }
  assert.deepEqual((await catalog(leo)).done,[])
  assert.deepEqual((await catalog(ada)).done,['1-1','7-11'])
+ for(const lesson of ['1-f1','1-f11','7-o10','1-o1','1-f1','1-b1','7-c11'])assert.equal((await mark(ada,account,lesson)).status,200)
+ assert.deepEqual((await catalog(ada)).done,['1-1','7-11','1-f1','1-f11','7-o10','1-o1','1-b1','7-c11'])
  assert.deepEqual((await (await send(store,'study',null,ada)).json()).progress,progress)
 })
 

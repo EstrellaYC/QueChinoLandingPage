@@ -21,13 +21,18 @@ export async function libraryRoute(req,env,identity){
  const student=await record(access?.studentId,'student')
  if(!student||student.paused)return deny(403)
  const url=new URL(req.url),path=url.pathname.slice('/baimu/api/library'.length)
- const source=env.LIBRARY
+ let source=env.LIBRARY
  if(!source)return deny(503)
- const match=/^\/books\/(v[1-7]-(?:book|workbook|practice))\.pdf$/.exec(path)
+ // Do not expose a partial edition. The old fingerprints only authorize reads.
+ if(source.ready&&!await source.ready()){
+  source=source.previous
+  if(!source||!await source.ready())return deny(503)
+ }
+ const match=/^\/books\/(v[1-7]-(?:book|workbook|practice|writing))\.pdf$/.exec(path)
  const book=match&&source.books.find(x=>x.id===match[1])
  if(path&&path!=='/lessons'&&!book)return deny(404)
- if(source.ready&&!await source.ready())return deny(503)
- if(!path)return json({account:student.id,done:student.courseDone||[],books:source.books})
+ if(!path)return json({account:student.id,done:student.courseDone||[],books:source.books,version:source.version})
+ if(url.searchParams.has('version')&&url.searchParams.get('version')!==source.version)return deny(409)
  if(path==='/lessons')return new Response(await source.read('lessons'),{headers:{...headers,'Content-Type':'application/json; charset=utf-8'}})
  const file=await source.read(book.id)
  return new Response(file,{headers:{...headers,'Content-Type':'application/pdf',
@@ -36,7 +41,7 @@ export async function libraryRoute(req,env,identity){
 
 // Only immutable, content-addressed parts from the approved edition can be installed.
 // The deployment includes fingerprints, never PDFs, lesson text or the publishing key.
-export function privateShelf(store,edition){
+export function privateShelf(store,edition,previousFiles){
  const {files,publisher}=edition
  const marker='ready/'+digest(JSON.stringify(files))
  const key=part=>'part/'+part.sha
@@ -51,7 +56,6 @@ export function privateShelf(store,edition){
  async function read(id){
   const file=files.find(f=>f.id===id)
   if(!file)throw Error('No such title')
-  if(id==='lessons')return bytes(file.parts[0])
   const chunks=await Promise.all(file.parts.map(bytes))
   return new ReadableStream({start(controller){
    for(const chunk of chunks)controller.enqueue(chunk)
@@ -64,6 +68,16 @@ export function privateShelf(store,edition){
   if(!/^Bearer [a-f0-9]{64}$/.test(auth)||digest(auth.slice(7))!==publisher)return deny(403)
   const id=new URL(req.url).searchParams.get('part')
   if(id==='status')return json({ready:await ready(),edition:marker})
+  if(id==='pending'){
+   const pending=[],queue=[...parts.values()]
+   while(queue.length){
+    await Promise.all(queue.splice(0,5).map(async part=>{
+     if(!await store.getMetadata(key(part)))pending.push(part.sha)
+     else await bytes(part)
+    }))
+   }
+   return json({pending,edition:marker})
+  }
   if(await ready())return deny(409)
   if(id==='finish'){
    const found=await Promise.all([...parts.values()].map(p=>store.getMetadata(key(p))))
@@ -81,5 +95,6 @@ export function privateShelf(store,edition){
   await bytes(part)
   return json({verified:part.sha})
  }
- return {ready,books,read,install}
+ const previous=previousFiles?.length?privateShelf(store,{files:previousFiles}):null
+ return {ready,books,read,install,previous,version:marker.slice(6)}
 }

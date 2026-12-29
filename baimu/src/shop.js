@@ -232,7 +232,8 @@ async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAdd
  check(path==='/api/portal',404,'missing')
  if(post&&b.action==='courseProgress'){
   check(s&&!s.paused&&s.id===b.account&&s.owner===actor,403,'closed')
-  check(typeof b.lesson==='string'&&/^[1-7]-(?:[1-57-9]|1[01])$/.test(b.lesson))
+  // Keep the original unit keys. Electives and the introductory phonetics course have independent progress.
+  check(typeof b.lesson==='string'&&/^(?:[1-7]-(?:[bc]?(?:[1-57-9]|1[01])|o(?:[1-9]|10))|1-f(?:[1-9]|1[01]))$/.test(b.lesson))
   const done=s.courseDone||[]
   if(!done.includes(b.lesson)){
    s.courseDone=[...done,b.lesson]

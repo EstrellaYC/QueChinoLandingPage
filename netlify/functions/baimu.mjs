@@ -6,6 +6,7 @@ import {postgresDB} from '../../baimu/postgres.mjs'
 import {createPool} from '../../baimu/migrate.mjs'
 import {privateShelf} from '../../baimu/library.mjs'
 import {edition} from '../../baimu/edition.mjs'
+import {previousFiles} from '../../baimu/previous-edition.mjs'
 
 let database
 const failure=status=>Response.json({error:status===503?'unavailable':'closed'},{status,headers:{'cache-control':'no-store'}})
@@ -35,7 +36,7 @@ export default async function baimu(req,context){
    BAIMU_OWNER_DIGEST:process.env.BAIMU_OWNER_DIGEST||''}
   const execution={ip:context.ip}
   if(path==='/baimu/api/library'||path.startsWith('/baimu/api/library/')){
-   env.LIBRARY=privateShelf(getStore({name:'baimu-library-v1',consistency:'strong'}),edition)
+   env.LIBRARY=privateShelf(getStore({name:'baimu-library-v1',consistency:'strong'}),edition,previousFiles)
    if(path==='/baimu/api/library/install')return await env.LIBRARY.install(req)
   }
   if(process.env.BAIMU_STORAGE!=='postgres'){
