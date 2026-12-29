@@ -1,0 +1,110 @@
+{
+  "instagram": {
+    "asOf": "2026-12-29",
+    "followers": 76211,
+    "posts": 930
+  },
+  "tiktok": {
+    "asOf": "2026-12-29",
+    "followers": 110671,
+    "likes": 4719821,
+    "videos": 1060
+  },
+  "youtube": {
+    "asOf": "2026-12-29",
+    "subscribers": 3730,
+    "videos": 276
+  },
+  "threads": {
+    "asOf": "2026-12-29",
+    "followers": 6318
+  },
+  "facebook": {
+    "asOf": "2026-12-29",
+    "followers": 3430
+  },
+  "douyin": {
+    "asOf": "2026-12-29",
+    "followers": 3168,
+    "likesApprox": 41000
+  },
+  "xiaohongshu": {
+    "asOf": "2026-12-29",
+    "followersFloor": 10000,
+    "likesSavesFloor": 10000
+  },
+  "instagram28": {
+    "asOf": "2026-12-29",
+    "start": "2026-12-01",
+    "end": "2026-12-28",
+    "views": 4213664,
+    "reach": 2111822,
+    "accounts_engaged": 313625,
+    "total_interactions": 419958,
+    "likes": 342722,
+    "comments": 1619,
+    "shares": 30018,
+    "saves": 36586,
+    "profile_views": 26562,
+    "website_clicks": 98,
+    "replies": 125,
+    "reels": 4113442,
+    "previousViews": 1898226
+  },
+  "instagramAudience": {
+    "asOf": "2026-12-29",
+    "base": 76211,
+    "mexico": 37751,
+    "argentina": 5378,
+    "usa": 5239,
+    "chile": 3805,
+    "colombia": 3350,
+    "ageBase": 75762,
+    "age18to24": 22135,
+    "age25to34": 31091,
+    "age35to44": 11057,
+    "men": 41971,
+    "women": 21810,
+    "unspecified": 11981
+  },
+  "tiktokPosts28": {
+    "asOf": "2026-12-29",
+    "start": "2026-12-01",
+    "end": "2026-12-28",
+    "videos": 53,
+    "views": 608237,
+    "likes": 47339,
+    "comments": 704,
+    "shares": 479,
+    "median": 1974
+  },
+  "youtube28": {
+    "asOf": "2026-12-29",
+    "start": "2026-11-29",
+    "end": "2026-12-26",
+    "views": 64656,
+    "minutes": 62745,
+    "likes": 1605,
+    "comments": 39,
+    "shares": 41,
+    "gained": 148,
+    "lost": 18,
+    "shorts": 49437,
+    "longForm": 15211,
+    "previousViews": 9102
+  },
+  "youtubeAudience": {
+    "asOf": "2026-12-29",
+    "start": "2026-11-29",
+    "end": "2026-12-26",
+    "views": 64656,
+    "mexico": 40332,
+    "usa": 6797,
+    "argentina": 2023,
+    "spain": 1711,
+    "peru": 1667,
+    "age18to34": 42.9,
+    "women": 34.4,
+    "men": 65.5
+  }
+}
