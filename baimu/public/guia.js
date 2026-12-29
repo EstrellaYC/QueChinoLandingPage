@@ -34,7 +34,7 @@ export function installGuide({dialog,T,preferred,subjects,lessons,countOptions,s
  ]
  const nextLabels=[
   T('Siguiente','Next','下一步'),
-  T('Probar con este paquete','Try this pack','试用此课包'),
+  T('Simular compra','Simulate purchase','模拟购买'),
   T('Simular reserva','Practice booking','模拟预约'),
   T('Simular cambio','Practice rescheduling','模拟改期'),
   T('Terminar','Finish','完成')

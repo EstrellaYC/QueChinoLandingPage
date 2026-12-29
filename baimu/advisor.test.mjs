@@ -8,7 +8,7 @@ const ctx={lang:'es',market:'mx',subject:'zh',config:{tariffs,taxMode:'inclusive
 test('La guía respeta el ritmo y el tope de cuatro semanas en los tres idiomas',()=>{
  const reduced=suggest(extractLocal('dos veces por semana, hasta $2,500 MXN',{}),ctx)
  assert.equal(reduced.count,4)
- assert.match(reduced.text,/2,200 MXN/)
+ assert.match(reduced.text,/2,000 MXN/)
  assert.match(reduced.text,/8 clases/)
  assert.equal(suggest(extractLocal('one lesson a week, no limit',{}),ctx).count,4)
  assert.equal(extractLocal('two classes a week',{}).pace,2)
@@ -16,19 +16,38 @@ test('La guía respeta el ritmo y el tope de cuatro semanas en los tres idiomas'
  assert.equal(extractLocal('每周三节课',{}).pace,3)
  const fast=suggest(extractLocal('3 veces a la semana, sin tope',{}),ctx)
  assert.equal(fast.count,12)
- assert.match(fast.text,/5,700 MXN/)
- assert.match(fast.text,/475 MXN/)
+ assert.match(fast.text,/4,999 MXN en total/)
+ assert.match(fast.text,/≈ 416\.58 MXN por clase/)
  const chinese=suggest(extractLocal('每周两节课，预算 400',{}),{...ctx,subject:'es',market:'intl',lang:'zh'})
  assert.equal(chinese.count,8)
- assert.match(chinese.text,/400 USD/)
+ assert.match(chinese.text,/200 USD/)
 })
-test('Una prueba, material de estudio, grupo y curso de Cantón tienen rutas propias',()=>{
- assert.equal(suggest({goal:'private',pace:1,budget:200},ctx).action,'quote:trial')
+test('El presupuesto inferior a una clase dirige al material de estudio y respeta el grupo y el curso de Cantón',()=>{
+ assert.equal(suggest({goal:'private',pace:1,budget:200},ctx).action,'materials')
  assert.equal(suggest({goal:'private',pace:1,budget:0},ctx).action,'materials')
  assert.equal(suggest({goal:'group'},ctx).action,'group')
  assert.equal(suggest({goal:'fair'},ctx).action,'quote:fair')
  assert.equal(suggest({goal:'single'},ctx).count,1)
  assert.equal(suggest({goal:'private',pace:3},ctx).step,'budget')
+})
+test('El asesor usa el total del paquete como umbral y solo ofrece sesiones completas',()=>{
+ for(const [lang,q] of [['es','¿Qué clase de prueba recomiendas?'],['en','Can I try a lesson?'],['zh','我可以先上一节体验课吗？']]){
+  for(const [market,totals,price] of [['mx',[600,2000,3600,4999],'600 MXN'],['intl',[33,112,200,270],'33 USD']]){
+   const context={...ctx,market,lang}
+   const menu=suggest({},context)
+   assert.ok(menu.choices.every(([goal])=>goal!=='trial'))
+   const first=suggest(extractLocal(q,{}),context)
+   assert.equal(first.count,1)
+   assert.ok(first.text.includes(lang==='zh'?'60 分钟':'60 min')&&first.text.includes(price))
+   for(const [index,count] of [1,4,8,12].entries()){
+    const pick=budget=>suggest({goal:'private',pace:3,budget},context)
+    assert.equal(pick(totals[index]).count,count)
+    const less=pick(totals[index]-1)
+    if(index)assert.equal(less.count,[1,4,8][index-1])
+    else assert.equal(less.action,'materials')
+   }
+  }
+ }
 })
 const origin='https://www.quechino.com'
 const params={lang:'es',market:'mx',subject:'zh',message:'Busco un ritmo de dos clases por semana',profile:{},consent:true}

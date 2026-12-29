@@ -74,7 +74,9 @@ export async function googleSyncEvent(call,order){
   if(typeof order?.id!=='string'||!/^[a-f0-9]{48}$/.test(order.id))gcalFail(400)
   const start=gcalTime(order.start), end=gcalTime(order.end)
   const previous=order.googleStart==null?null:gcalTime(order.googleStart)
-  if(end-start!==50*60000)gcalFail(400)
+  // Support older reservations while requiring the exact booked duration on every sync.
+  const duration=end-start
+  if(duration!==60*60000&&duration!==50*60000)gcalFail(400)
   const manual=order.manualMeet===true
   const events='/calendars/primary/events', id='baimu'+order.id, path=events+'/'+id
   const writeQuery='?conferenceDataVersion=1&sendUpdates=none'
@@ -88,7 +90,7 @@ export async function googleSyncEvent(call,order){
        event.recurrence||event.recurringEventId||event.organizer?.self===false||
        event.transparency==='transparent'||event.eventType&&event.eventType!=='default')gcalFail(409)
     const current=gcalTime(event.start?.dateTime)
-    if(gcalTime(event.end?.dateTime)-current!==50*60000||current!==start&&(!allowMove||current!==previous))gcalFail(409)
+    if(gcalTime(event.end?.dateTime)-current!==duration||current!==start&&(!allowMove||current!==previous))gcalFail(409)
     if(!manual&&event.conferenceData?.conferenceSolution?.key?.type&&
        event.conferenceData.conferenceSolution.key.type!=='hangoutsMeet')gcalFail(409)
     if(!manual&&order.meet&&gcalMeet(event)!==gcalUrl(order.meet,true))gcalFail(409)

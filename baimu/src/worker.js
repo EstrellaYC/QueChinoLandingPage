@@ -33,7 +33,7 @@ async function newCheckout(pay,p,s,origin){
  }
  check(pay.key,503,'closed')
  const dest=origin+'/alumno.html?lang='+s.lang+'&subject='+s.subject+'&market='+p.market
- const item=p.count+' × 50 min · '+(s.subject==='zh'?'Mandarín · 中文':'Español · 西班牙语')
+ const item=p.count+' × '+p.lessonMinutes+' min · '+(s.subject==='zh'?'Mandarín · 中文':'Español · 西班牙语')
  const form=new URLSearchParams({mode:'payment',client_reference_id:p.id,'metadata[orderId]':p.id,
   'payment_intent_data[metadata][orderId]':p.id,locale:s.lang,success_url:dest,cancel_url:dest,
   'line_items[0][price_data][currency]':p.currency,'line_items[0][price_data][unit_amount]':String(p.total),

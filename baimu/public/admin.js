@@ -44,6 +44,7 @@ function pick(name,values,current,attr={}) {
   return el('select',{name,...attr},Object.entries(values).map(([key,v]) => el('option',{value:key,selected:String(current??'')===key},v)))
 }
 const currency=()=>db.settings.currency.toUpperCase()
+const privateMinutes=()=>db.tariffs?.mx?.lessonMinutes??60
 const money = (amount,code=currency()) => new Intl.NumberFormat('es-MX',{style:'currency',currency:code,currencyDisplay:'narrowSymbol',minimumFractionDigits:amount%100?2:0}).format(amount/100)
 const currencies=['MXN','USD']
 const moneyCode=x=>(x?.currency||({mx:'MXN',intl:'USD'})[x?.market]||currency()).toUpperCase()
@@ -96,7 +97,7 @@ const state = o => ['hold','quoted','checkout'].includes(o.status)&&o.until<=Dat
 const badge = o => o.packageLesson?chip('Con saldo','paid'):chip((o.vacancy||o.rejoin)&&state(o)==='quoted'?'Pago pendiente':statuses[state(o)]||state(o),state(o))
 const title = o => o.rejoin?'Reingreso al grupo':o.type==='shop' ? o.items.map(k=>names[k]).join(' + ') : names[o.type]
 const details = o => o.type==='site' ? o.city+' · '+o.from+' → '+o.to :
-  isClass(o) ? [className(o),o.start&&when(o.start)].filter(Boolean).join(' · ') : o.start ? when(o.start) : 'Acceso digital'
+  isClass(o) ? [className(o),o.start&&when(o.start)+(o.end?' – '+hh(o.end):'')].filter(Boolean).join(' · ') : o.start ? when(o.start) : 'Acceso digital'
 const brand = () => box('brand',el('img',{src:'/sello.png',alt:''}),el('strong',{},'Baimu'),el('small',{},'Estudio'))
 const waiting = () => db.orders.filter(o=>state(o)==='waiting')
 const members = c => db.orders.filter(o=>o.group===c.id)
@@ -312,7 +313,7 @@ function home(){
   return box('stack',
     demo&&txt('Modo de prueba. Los importes son simulados y no se envían invitaciones.'),
     db.beta&&!db.commercial&&txt(db.ready?'Pagos de prueba. Solo los correos autorizados reciben avisos e invitaciones.':'Pruebas en pausa. Revisa las integraciones, los destinatarios, el contacto y las condiciones antes de habilitar reservas.'),
-    db.commercial&&txt(db.beta?'Beta privada · Pagos de prueba.':'Clases individuales · 50 minutos por sesión. Revisa los enlaces y la disponibilidad en Agenda.'),
+    db.commercial&&txt(db.beta?'Beta privada · Pagos de prueba.':'Clases individuales · '+privateMinutes()+' minutos por sesión. Revisa los enlaces y la disponibilidad en Agenda.'),
     !demo&&!db.beta&&!db.ready&&alertLine(db.commercial?(db.google?.configured&&!db.google.connected?'Vuelve a conectar Google para reactivar la agenda y las compras.':db.services.stripe?'Las ventas están en pausa. Revisa los horarios y las condiciones antes de abrirlas.':'Las ventas están cerradas hasta completar la conexión con Stripe.'):'Completa los datos públicos y las integraciones para abrir ventas.',btn('Revisar ajustes',()=>go('ajustes'),'plain')),
     db.pendingMail>0&&alertLine('Correos pendientes de envío · '+db.pendingMail),
     slotError&&alertLine(slotError),
@@ -520,7 +521,7 @@ function students(){
   }
   for(const field of [search,course,status])field.addEventListener('input',update)
   update()
-  return box('stack',box('between',txt('Clases individuales de 50 minutos · Horarios en '+db.settings.zone),link('/estudio.html?profe=1','Guía del profesor')),
+  return box('stack',box('between',txt('Clases individuales de '+privateMinutes()+' minutos · Horarios en '+db.settings.zone),link('/estudio.html?profe=1','Guía del profesor')),
     box('panel',box('filters order-filters student-filters',field('Buscar',search),field('Idioma',course),field('Reservas',status)),list))
 }
 function studentDetail(s){
@@ -716,6 +717,7 @@ function detail(o) {
       box('person',el('small',{},when(t.at)),movement(o,t)))),
     !o.group&&retry(o),box('facts',fact('Correo',el('a',{href:'mailto:'+encodeURIComponent(o.email)},o.email)),fact('Idioma de contacto',langs[o.lang]),fact('Pedido recibido',when(o.created)),fact('Zona del cliente',o.zone),
     isClass(o)&&fact('Idioma de clase',subjects[subject(o)]),o.level&&fact('Nivel',levelName(o)),
+    isClass(o)&&o.start&&o.end&&fact('Duración',(Date.parse(o.end)-Date.parse(o.start))/60000+' min'),
     fact('Importe',o.packageLesson?'Con saldo':o.status==='declined'?'Sin cobro':o.total?labelMoney(o.total,moneyCode(o)):null),fact('Pago',o.paidAt&&!o.packageLesson?when(o.paidAt):null),
     fact('Vence',o.until&&['quoted','hold','checkout'].includes(state(o))?when(o.until):null),
     fact('Empresa',o.company),fact('Idiomas',o.pair==='es-zh'?'Español ↔ Mandarín':o.pair==='en-zh'?'Inglés ↔ Mandarín':null),
@@ -980,7 +982,7 @@ function weeklyHours(s){
   return box('panel',heading('Horario semanal',chip(count+(count===1?' turno':' turnos'),'paid')),
    el('strong',{},days+' · '+(s.zone==='America/Mexico_City'?'Ciudad de México':s.zone)),
    box('pills',times.map(h=>chip(h))),
-   txt(db.google?.connected?'Cada clase dura 50 minutos. Se excluyen reservas, días bloqueados y horas ocupadas en tu calendario principal. Reprograma desde el portal y revisa los cambios externos.':'Cada clase dura 50 minutos. Bloquea turnos puntuales aquí o días completos en Ajustes. Tu horario semanal se conserva.'),
+   txt('Cada clase dura '+privateMinutes()+' minutos. '+(db.google?.connected?'Se excluyen reservas, días bloqueados y horas ocupadas en tu calendario principal. Reprograma desde el portal y revisa los cambios externos.':'Bloquea turnos puntuales aquí o días completos en Ajustes. Tu horario semanal se conserva.')),
    btn('Gestionar turnos por fecha',()=>{
      const target=document.querySelector('.slot-filter')
      target?.focus({preventScroll:true})
@@ -1058,7 +1060,7 @@ function agenda(){
   const paused=db.google?.configured&&!db.google.connected
   return box('stack',db.commercial&&weeklyHours(db.settings),
     (paused||db.google?.issue)&&alertLine(paused?'Agenda y compras en pausa. Vuelve a conectar Google.':'Revisa la conexión con Google Calendar antes de confirmar horarios.',btn('Ir a Ajustes',()=>go('ajustes'),'button light','ajustes')),
-    box('between',txt(db.commercial?'Próximos 28 días · Mínimo 8 horas de antelación':db.settings.zone+' · Próximos 28 días · Individuales de 50 min y grupos de 60 min · Mínimo 8 horas de antelación'),btn('Editar horario',()=>go('ajustes'),'button light','ajustes')),
+    box('between',txt(db.commercial?'Próximos 28 días · Mínimo 8 horas de antelación':db.settings.zone+' · Próximos 28 días · Individuales de '+privateMinutes()+' min y grupos de 60 min · Mínimo 8 horas de antelación'),btn('Editar horario',()=>go('ajustes'),'button light','ajustes')),
     box('columns',box('panel',heading('Reservas del sitio'),box('filters',selectors.fields),txt(db.google?.connected?'Abre una clase para ver su reunión o sustituir el enlace por otro de Meet o Zoom.':db.commercial?'Abre una clase para asignar el enlace de Meet o Zoom.':'Sin filtros también verás los servicios de interpretación.'),
       manualMeetShortcut(),rejoinCards(agendaFilters),vacancyCards({criteria:agendaFilters}),booked.map(sessionRow),!booked.length&&blank('No hay reservas próximas para esta selección.'),lastVacancy(agendaFilters),lastTransfer(agendaFilters)),
       db.commercial?slotPanel():box('panel',heading('Horas disponibles',chip(times.length,'paid')),slotError&&alertLine(slotError),!slotError&&!times.length&&blank('Sin horas libres.'),
@@ -1066,13 +1068,17 @@ function agenda(){
 }
 
 function brochure(){
-  const head=(region,code,market)=>el('th',{scope:'col'},region+' · '+code,
+  const {mx,intl}=db.tariffs??{}
+  const title=heading('Tarifas de clases individuales',chip('Solo lectura'))
+  if(!mx?.plans||!intl?.plans)return box('panel stack',title,txt('No se pudo cargar el catálogo. Actualiza el panel.'))
+  const head=(region,market)=>el('th',{scope:'col'},region+' · '+db.tariffs[market].currency.toUpperCase(),
     db.commercial&&chip(db.enabledMarkets?.[market]?'Abierto':'Pendiente',db.enabledMarkets?.[market]?'paid':'quoted'))
-  return box('panel stack',heading('Tarifas de los folletos',chip('Solo lectura')),
-    txt(db.commercial&&db.taxMode==='inclusive'?'Clases individuales de 50 minutos. Cada importe es el precio final del paquete con IVA incluido cuando corresponda.':'Clases individuales de 50 minutos. Los importes corresponden al paquete completo de cada mercado.'),
-    el('table',{class:'brochure'},el('thead',{},el('tr',{},el('th',{scope:'col'},'Clases'),head('México','MXN','mx'),head('Internacional','USD','intl'))),
-    el('tbody',{},[[1,599,60],[4,2200,220],[8,4000,400],[12,5700,540]].map(([count,mx,intl])=>
-      el('tr',{},el('th',{scope:'row'},count),el('td',{},money(mx*100,'MXN')),el('td',{},money(intl*100,'USD')))))))
+  const totals=(tariff,n)=>el('td',{},Number.isSafeInteger(tariff.plans[n])?money(tariff.plans[n],tariff.currency):'—')
+  return box('panel stack',title,
+    txt(privateMinutes()+' minutos por clase. '+(db.taxMode==='inclusive'?'Cada importe es el precio final del paquete con IVA incluido cuando corresponda.':'Los importes corresponden al paquete completo de cada mercado.')),
+    el('table',{class:'brochure'},el('thead',{},el('tr',{},el('th',{scope:'col'},'Clases'),head('México','mx'),head('Internacional','intl'))),
+    el('tbody',{},Object.keys(mx.plans).map(n=>
+      el('tr',{},el('th',{scope:'row'},n),totals(mx,n),totals(intl,n))))))
 }
 function settings() {
   const s=db.settings
@@ -1111,7 +1117,7 @@ function settings() {
         el('label',{class:'photo'},input('hero',id,{type:'radio',checked:s.hero===id}),el('img',{src:'/'+id+'.webp?v=5',alt:''}),el('span',{},label)))),
       el('h3',{},'Presentación'),txt('Hasta 230 caracteres por idioma.'),box('grid3',Object.keys(langs).map(k=>area('intro',k,230,6)))),
     brochure(),
-    !db.commercial&&box('panel stack',heading('Tarifas de simulación · '+currency()),txt('Estos importes se usan en la simulación. Los paquetes conservan los precios de los folletos. Las clases grupales duran 60 minutos y la tarifa es por alumno.'),
+    !db.commercial&&box('panel stack',heading('Tarifas de simulación · '+currency()),txt('Estos importes se usan en la simulación. Los paquetes conservan los precios del catálogo. Las clases grupales duran 60 minutos y la tarifa es por alumno.'),
       box('grid3',Object.entries(s.prices).map(([k,p])=>field(names[k],dollars('price_'+k,p))))),
     box('panel stack',heading(db.commercial?'Disponibilidad para clases individuales':'Horario de atención'),field('Zona horaria de la agenda',zone),zones,
       el('h3',{},'Días'),box('days',['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map((d,i)=>scheduleOption('days',(i+1)%7,d))),

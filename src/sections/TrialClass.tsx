@@ -2,16 +2,22 @@ import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, Video, Clock, UserRound } from 'lucide-react';
+import { tariffs } from '../../baimu/tariffs.mjs';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const details = [
-  { icon: Clock, text: '30 minutos' },
+  { icon: Clock, text: `${tariffs.mx.lessonMinutes} minutos` },
   { icon: UserRound, text: 'Uno a uno' },
   { icon: Video, text: 'En línea' },
 ];
 
-export default function TrialClass() {
+const markets = [
+  { key: 'mx', label: 'México', action: 'Ver tarifas en México' },
+  { key: 'intl', label: 'Internacional', action: 'Ver tarifas internacionales' },
+] as const;
+
+export default function IndividualClass() {
   const sectionRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -40,10 +46,11 @@ export default function TrialClass() {
 
   return (
     <section
-      id="trial"
+      id="clase-individual"
       ref={sectionRef}
       className="relative py-16 sm:py-20 lg:py-32 overflow-hidden"
     >
+      <span id="trial" className="absolute top-0" aria-hidden="true" />
       {/* Background Image */}
       <div className="absolute inset-0">
         <img
@@ -63,11 +70,11 @@ export default function TrialClass() {
         <div ref={contentRef} className="text-center">
           {/* Section Header */}
           <div className="animate-item inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full mb-4 sm:mb-6" style={{ backgroundColor: 'rgba(255,255,255,0.1)' }}>
-            <span className="text-xs sm:text-sm font-semibold text-white/90">Clase de prueba individual</span>
+            <span className="text-xs sm:text-sm font-semibold text-white/90">Clase individual con Báimù</span>
           </div>
 
           <h2 className="animate-item text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4 sm:mb-6">
-            Prueba antes de <span style={{ color: '#ebcd8e' }}>decidir</span>
+            Tu primera clase de <span style={{ color: '#ebcd8e' }}>mandarín</span>
           </h2>
 
           <p className="animate-item text-base sm:text-xl text-white/80 mb-8 sm:mb-10 max-w-md sm:max-w-2xl mx-auto">
@@ -89,28 +96,22 @@ export default function TrialClass() {
           </div>
 
           <div className="animate-item grid gap-6 sm:grid-cols-2 sm:gap-4 max-w-2xl mx-auto">
-            <div>
-              <p className="text-white mb-3">México · <strong className="text-xl">$199 MXN</strong></p>
-              <a
-                href="/baimu/?lang=es&market=mx#prueba"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-4 bg-white font-bold rounded-full transition-all duration-300 hover:shadow-xl group text-sm sm:text-base"
-                style={{ color: '#503733' }}
-              >
-                Ver prueba en México
-                <ArrowRight aria-hidden="true" className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-              </a>
-            </div>
-            <div>
-              <p className="text-white mb-3">Internacional · <strong className="text-xl">$25 USD</strong></p>
-              <a
-                href="/baimu/?lang=es&market=intl#prueba"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-4 bg-white font-bold rounded-full transition-all duration-300 hover:shadow-xl group text-sm sm:text-base"
-                style={{ color: '#503733' }}
-              >
-                Ver prueba internacional
-                <ArrowRight aria-hidden="true" className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-              </a>
-            </div>
+            {markets.map(({ key, label, action }) => {
+              const { plans, currency } = tariffs[key];
+              return (
+                <div key={key}>
+                  <p className="text-white mb-3">{label} · <strong className="text-xl">${(plans[1] / 100).toLocaleString('es-MX')} {currency.toUpperCase()}</strong></p>
+                  <a
+                    href={`/baimu/?lang=es&market=${key}#tarifas`}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-4 bg-white font-bold rounded-full transition-all duration-300 hover:shadow-xl group text-sm sm:text-base"
+                    style={{ color: '#503733' }}
+                  >
+                    {action}
+                    <ArrowRight aria-hidden="true" className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+                  </a>
+                </div>
+              );
+            })}
           </div>
           <p className="animate-item mt-5 text-sm text-white/90">IVA incluido cuando aplica.</p>
         </div>

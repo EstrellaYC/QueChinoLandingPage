@@ -68,8 +68,8 @@ export default function Hero() {
     return () => ctx.revert();
   }, []);
 
-  const scrollToTrial = () => {
-    const element = document.querySelector('#trial');
+  const scrollToLesson = () => {
+    const element = document.querySelector('#clase-individual');
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
     }
@@ -113,11 +113,11 @@ export default function Hero() {
 
             <div ref={ctaRef} className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
               <button
-                onClick={scrollToTrial}
+                onClick={scrollToLesson}
                 className="group px-6 py-3 text-white font-bold rounded-full transition-all duration-300 hover:shadow-xl hover:scale-105 flex items-center justify-center gap-2 text-sm sm:text-base"
                 style={{ backgroundColor: '#834b41' }}
               >
-                Clase de prueba individual
+                Mi primera clase
                 <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:translate-x-1" />
               </button>
               <a

@@ -35,7 +35,9 @@ const subject=k=>subjects[k]||''
 const countOptions=[1,4,8,12]
 const guideEntry=()=>`<button class="guide-entry" type="button" aria-haspopup="dialog" data-guide>${icon('play',15)}${T('Ver tutorial','Take a tour','使用教程')}</button>`
 const totalMinutes=n=>n*data.lessonMinutes
-const minutes=n=>totalMinutes(n)+T(' min',' min',' 分钟')
+const minuteLabel=n=>n+T(' min',' min',' 分钟')
+const minutes=n=>minuteLabel(totalMinutes(n))
+const appointmentLength=o=>minuteLabel((Date.parse(o.end)-Date.parse(o.start))/60000)
 function duration(n){
  const total=totalMinutes(n),hr=Math.floor(total/60),min=total%60
  if(!hr)return minutes(n)
@@ -44,7 +46,7 @@ function duration(n){
 }
 const lessons=n=>T(n+(n===1?' clase':' clases'),n+(n===1?' lesson':' lessons'),n+' 节课')
 const cost=(x,currency=data.currency)=>new Intl.NumberFormat(locale,{style:'currency',currency,currencyDisplay:'code',minimumFractionDigits:x%100?2:0,maximumFractionDigits:2}).format(x/100)
-const unitLabel=n=>cost(Math.round(data.plans[n]/n))+T(' por clase',' per lesson',' / 课时')
+const unitLabel=n=>(data.plans[n]%n?'≈ ':'')+cost(data.plans[n]/n)+T(' por clase',' per lesson',' / 课时')
 const availablePlans=()=>Number.isSafeInteger(data.lessonMinutes)&&data.lessonMinutes>0&&countOptions.every(n=>Number.isSafeInteger(data.plans?.[n])&&data.plans[n]>0)
 const pricesChanged=(a,b)=>a.currency!==b.currency||a.market!==b.market||a.lessonMinutes!==b.lessonMinutes||a.unitPrice!==b.unitPrice||countOptions.some(n=>a.plans?.[n]!==b.plans?.[n])
 const format=(iso,options)=>new Intl.DateTimeFormat(locale,{timeZone:zone,...options}).format(new Date(iso))
@@ -115,12 +117,32 @@ function setLocks(){
 const pendingLabel=T('Pago pendiente','Payment pending','待支付')
 const reviewLabel=T('Pago en revisión','Payment under review','付款核对中')
 const needsReview=p=>p.status==='pending'&&p.review===true
+const currentOffer=p=>p.total===data.plans?.[p.count]&&p.lessonMinutes===data.lessonMinutes&&p.currency===data.currency
+function resumable(){
+ const orders=data?.purchases?.filter(p=>p.status==='pending')??[]
+ return orders.length===1&&currentOffer(orders[0])&&!orders[0].review&&data.ready&&data.canBuy!==false&&secureLink(data.pendingUrl,true)
+}
+async function resumePayment(){
+ const before=data
+ if(!online||!resumable())return
+ busy=true
+ setLocks()
+ try{
+  await reload(true)
+  if(!online||data===before)return
+  if(!resumable()||data.pendingUrl!==before.pendingUrl||pricesChanged(data,before)||data.policyVersion!==before.policyVersion||data.taxMode!==before.taxMode){
+   return alertBox(T('Revisa el estado del pedido antes de continuar.','Review your order status before continuing.','请先确认最新的订单状态。'))
+  }
+  location.assign(data.pendingUrl)
+ }finally{busy=false;setLocks()}
+}
 const taxNote=()=>data.taxMode==='exclusive'?T('El precio no incluye impuestos. Stripe mostrará el total antes del pago.','Prices exclude tax. Stripe shows your final total before payment.','以上价格未含税，Stripe 会在付款前显示最终金额。'):data.taxMode==='inclusive'?T('Los precios incluyen el IVA cuando corresponde.','Prices include VAT where applicable.','价格已包含适用的增值税。'):''
 const pendingView=()=>{
  if(data.purchases?.some(needsReview))return `<div class="pending" role="status"><strong>${reviewLabel}</strong><p>${T('Recibimos tu pago y estamos revisándolo. No vuelvas a pagar.','We received your payment and are reviewing it. Please do not pay again.','我们已收到你的付款，正在核对中。请不要重复付款。')}</p>${action('retry',retryLabel)}</div>`
- const link=data.ready&&data.canBuy!==false&&secureLink(data.pendingUrl,true)
+ const outdated=data.purchases?.some(p=>p.status==='pending'&&!currentOffer(p))
+ if(outdated)return `<div class="pending" role="status"><strong>${pendingLabel}</strong><p>${T('La tarifa o la duración cambió. Este enlace anterior ya no está disponible. Si ya pagaste, espera la confirmación antes de volver a comprar.','The price or lesson length changed. The old checkout link is unavailable. If you already paid, wait for confirmation before making another purchase.','价格或课时长度已更改，旧的付款链接已停用。如果已付款，请等待确认，避免重复购买。')}</p>${action('retry',retryLabel)}</div>`
  return `<div class="pending"><strong>${pendingLabel}</strong><p>${T('Cuando se confirme el pago, verás aquí tu nuevo saldo.','Your balance will update when payment is confirmed.','支付成功后，课时余额将自动更新。')}</p>
- ${link?`<a class="btn yellow" href="${link}">${T('Continuar pago','Resume checkout','继续支付')}</a>`:action('retry',retryLabel)}</div>`
+ ${resumable()?action('resume',T('Continuar pago','Resume checkout','继续支付'),'btn yellow','','data-online'):action('retry',retryLabel)}</div>`
 }
 function legal(){
  const contact=String(data.contact||'')
@@ -240,7 +262,7 @@ function addCalendar(id){
  if(!event)return alertBox(msg.conflict)
  mode='calendar'
  calendarLesson=o
- modal(saveCalendarLabel,`<p><strong>${esc(when(o.start))}</strong> · ${minutes(1)}</p>
+ modal(saveCalendarLabel,`<p><strong>${esc(when(o.start))}</strong> · ${appointmentLength(o)}</p>
   <p>${T('El evento incluye un enlace a tu portal. Si reprogramas la clase, actualiza también tu calendario.','The event links to your student portal. If you reschedule, update your calendar too.','日历事件包含个人主页链接。课程改期后，请同步修改日历中的时间。')}</p>
   <div class="stack">
   <a class="btn yellow" href="${esc(event.google)}" rel="noopener noreferrer" target="_blank">${icon('date',19)} Google Calendar</a>
@@ -253,7 +275,7 @@ function appointments(list){
   const endDay=day(o.end)!==day(o.start)?T(' del día siguiente',' next day','（次日）'):''
   const future=Date.parse(o.start)>Date.now()
   return `<article class="appointment"><div class="date"><b>${format(o.start,{day:'numeric'})}</b>${format(o.start,{month:'short'})}</div>
-  <div class="info"><b>${day(o.start)}</b><span>${time(o.start)} – ${time(o.end)}${endDay} · <span class="subject">${subject(o.subject)}</span></span>
+  <div class="info"><b>${day(o.start)}</b><span>${time(o.start)} – ${time(o.end)}${endDay} · ${appointmentLength(o)} · <span class="subject">${subject(o.subject)}</span></span>
   ${o.meetingState&&Date.parse(o.end)>Date.now()?`<span class="attention">${o.meetingState==='pending'?T('Clase reservada. Preparando la reunión…','Lesson booked. Preparing your meeting…','已预约，正在准备会议…'):T('Clase reservada. Báimù revisará la reunión.','Lesson booked. Báimù will check the meeting.','已预约，白暮将核对会议信息。')}</span>`:''}
   ${review?`<span class="attention">${T('Pendiente de revisión','Needs review','待确认')}</span>`:''}
   </div><div class="actions">
@@ -335,7 +357,7 @@ function reserve(id){
  const movingLabel=T('Solo cambia esta clase. Tu saldo se mantiene.','Only this lesson changes. Your balance stays the same.','只更改这一节课，剩余课时不变。')
  const reminder=T('Se descontará una clase de tu saldo.','One lesson will be deducted from your balance.','将扣除一个课时。')
  modal(moving?moveLabel:bookLabel,`<form id="schedule">
- <div><strong>${subject(moving?.subject||data.student.subject)} · ${minutes(1)}</strong>
+ <div><strong>${subject(moving?.subject||data.student.subject)} · ${moving?appointmentLength(moving):minutes(1)}</strong>
  ${moving?`<p>${T('Horario actual','Current time','当前时间')} · ${when(moving.start)}</p>`:''}
  <p>${moving?movingLabel:reminder}</p></div>
  <div id="times"></div>
@@ -394,7 +416,7 @@ async function reload(force=false){
    const previous=data
    data=snapshot
    if(data.student){selectedSubject=preferred();selectedMarket=market()}
-   if(!data.lessonMinutes)data.lessonMinutes=50
+   if(!data.lessonMinutes)data.lessonMinutes=60
    if(data.student?.paused)data.ready=false
    online=true
    if(reset){dialog.close();app.innerHTML='';window.scrollTo(0,0)}
@@ -408,11 +430,12 @@ async function reload(force=false){
      if(data.student.paused||!data.ready||mode==='buy'&&(data.canBuy===false||data.taxMode!==previous.taxMode||pending()||pricesChanged(data,previous)||data.policy!==previous.policy)){
       dialog.close()
      }else if(mode==='calendar'){
-      if(!data.lessons.some(o=>o.id===calendarLesson?.id&&o.start===calendarLesson.start&&o.status==='confirmed'&&Date.parse(o.start)>Date.now())){
+      if(!data.lessons.some(o=>o.id===calendarLesson?.id&&o.start===calendarLesson.start&&o.end===calendarLesson.end&&o.status==='confirmed'&&Date.parse(o.start)>Date.now())){
        dialog.close();alertBox(msg.conflict)
       }
      }else if(mode==='book'||mode==='move'){
-      if(moving&&!data.lessons.some(o=>o.id===moving.id&&o.start===moving.start&&o.status==='confirmed')){
+      const valid=moving?data.lessons.some(o=>o.id===moving.id&&o.start===moving.start&&o.end===moving.end&&o.status==='confirmed'):data.lessonMinutes===previous.lessonMinutes
+      if(!valid){
        dialog.close();alertBox(msg.conflict)
       }else updateTimes()
      }
@@ -495,6 +518,7 @@ document.addEventListener('click',async ev=>{
   case 'signout':await authenticate({action:'signout'});break
   case 'logout':await submit({action:'logout'});break
   case 'retry':await reload(true);break
+  case 'resume':await resumePayment();break
   case 'close':dialog.close();break
   case 'buy':plans();break
   case 'calendar':addCalendar(b.dataset.id);break
@@ -512,7 +536,7 @@ document.addEventListener('submit',ev=>{
    ...(accessMode==='recover'?{recoveryCode:v.recoveryCode.trim()}:{})})
  }
  if(f.id==='register')return submit({action:'register',name:v.name.trim(),subject:preferred(),market:market(),lang,zone})
- if(f.id==='buy'&&v.accept&&data.ready&&data.canBuy!==false&&!pending()&&availablePlans())return submit({action:'buy',lang,taxMode:data.taxMode,policyVersion:data.policyVersion,count:plan,unitPrice:data.unitPrice,amount:data.plans[plan],subject:preferred(),market:market(),accept:true})
+ if(f.id==='buy'&&v.accept&&data.ready&&data.canBuy!==false&&!pending()&&availablePlans())return submit({action:'buy',lang,taxMode:data.taxMode,policyVersion:data.policyVersion,count:plan,unitPrice:data.unitPrice,amount:data.plans[plan],lessonMinutes:data.lessonMinutes,subject:preferred(),market:market(),accept:true})
  if(f.id==='schedule'&&selected&&selected===v.start){
   return submit(moving?{action:'move',id:moving.id,subject:preferred(),market:market(),start:selected,previousStart:moving.start}:{action:'book',subject:preferred(),market:market(),start:selected,goal:v.goal.trim()})
  }
@@ -539,7 +563,7 @@ document.title=portal+' · Báimù 白暮'
 $('#home').href='/?lang='+lang
 installGuide({dialog:$('#guide'),T,preferred,subjects,lessons,countOptions,
  studyLink:subject=>'/estudio.html?'+new URLSearchParams({lang,subject}),
- lessonMinutes:()=>data?.lessonMinutes||50,hasProfile:()=>!!data?.student,pack:countChoice||4})
+ lessonMinutes:()=>data?.lessonMinutes||60,hasProfile:()=>!!data?.student,pack:countChoice||4})
 reload()
 window.addEventListener('beforeunload',event=>{
  if(savingCode){event.preventDefault();event.returnValue=true}

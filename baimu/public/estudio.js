@@ -61,7 +61,7 @@ const switcher=`<div class="subjects"><a href="${path({s:'zh',e:false,n:0})}"${a
 const shell=()=>`<header><div class="wrap bar"><a class="brand" href="/?lang=${lang}"><img src="/sello.png" alt="">BÁIMÙ</a><span class="name">${title}</span>
 <nav aria-label="${T('Idioma','Language','语言')}">${langs.map((l,i)=>`<a href="${path({l})}" lang="${l}"${active(l===lang)}>${['ES','EN','中文'][i]}</a>`).join('')}</nav>
 <a class="primary" href="/alumno.html?lang=${lang}&subject=${subject}">${T('Mis clases','My lessons','我的课程')}</a></div></header>
-<section class="banner"><div class="wrap"><div class="over">${teacher?T('Material docente','Teaching resources','教学资料'):T('Nivel inicial','Beginner','初级')} &nbsp; / &nbsp; ${units.length+' '+T('clases de 50 min','lessons · 50 min each','节课 · 每节 50 分钟')}</div>
+<section class="banner"><div class="wrap"><div class="over">${teacher?T('Material docente','Teaching resources','教学资料'):T('Nivel inicial','Beginner','初级')} &nbsp; / &nbsp; ${units.length+' '+T('clases de 60 min','lessons · 60 min each','节课 · 每节 60 分钟')}</div>
 <h1>${test?examName:field} <em>${subjectName}</em></h1>
 ${switcher}</div></section>
 <main class="wrap"><aside><div class="between"><strong>${T('Programa','Syllabus','课程大纲')}</strong><span id="counter">${done.size} / ${units.length}</span></div><progress value="${done.size}" max="${units.length}" aria-label="${T('Progreso','Progress','学习进度')}"></progress>
@@ -71,17 +71,18 @@ ${switcher}</div></section>
 <p class="muted">${storage?T('El avance se guarda en este navegador.','Progress is saved in this browser.','进度保存在此浏览器。'):T('Avance disponible solo en esta página.','Progress is temporary.','进度仅在本页有效。')}</p>
 ${savePanel()}</aside><article id="sesion"></article></main>
 <footer><div class="wrap between"><a href="/?lang=${lang}">BÁIMÙ 白暮</a><a href="${path({p:!teacher,e:false})}">${teacher?T('Vista del alumno','Student view','学生视角'):T('Guía docente de muestra','Sample teaching guide','示范教案')}</a></div></footer>`
-const guide=()=>`<section class="guide"><div class="between"><h3>${T('Tu clase en 50 minutos','Your 50-minute plan','50 分钟教案')}</h3>${btn('print',T('Imprimir','Print','打印'))}</div>
+const guide=()=>`<section class="guide"><div class="between"><h3>${T('Tu clase en 60 minutos','Your 60-minute plan','60 分钟教案')}</h3>${btn('print',T('Imprimir','Print','打印'))}</div>
 ${[
  ['00–05',T('Pide un primer intento sin mostrar el modelo. Anota qué le falta para lograr el objetivo.','Ask for an attempt before showing the model. Note what the learner needs to meet the goal.','先不展示范例，请学生试一次。记录离目标还差什么。')],
  ['05–13',T('Lee el diálogo dos veces. Primero pide identificar la situación y después reconocer dos expresiones.','Read the dialogue twice. Ask for the setting on the first pass and two expressions on the second.','朗读对话两遍。第一遍请学生判断场景，第二遍找出两个表达。')],
  ['13–20',t(item[subject])+' '+T('Pide dos ejemplos nuevos.','Ask for two new examples.','请学生另举两例。')],
  ['20–32',t(item.guide)],
  ['32–45',t(item.task)+' '+T('Intercambien los papeles. Repite con menos apoyo.','Swap roles. Repeat with fewer prompts.','交换角色，减少提示再来一次。')],
- ['45–50',index===units.length-1?T('Contrasta el mensaje con lo que acordaron. Pide corregir cualquier discrepancia y entregar una versión final. Anota un logro y un objetivo para el siguiente nivel.','Compare the message with the agreement. Have the learner fix discrepancies and submit a final version. Record one achievement and one next-level goal.','把确认信息与双方约定对照。请学生纠正不一致之处并提交最终版本。记录一个成果和一个进阶目标。'):T('Evalúa si consiguió la tarea, transmitió los datos y respondió sin leer. Con menos de dos logros, retoma la escena al inicio de la próxima clase.','Check task completion, accurate details and an unscripted reply. If fewer than two are met, revisit this scene next time.','检查三个目标：完成任务、信息准确、脱稿回应。达成不足两项，下节课先复习这个场景。')]
+ ['45–55',T('Cambia un dato de la escena sin avisar. Pide al alumno que aclare qué cambió, confirme el nuevo dato y termine la conversación sin leer. Corrijan una frase y repitan el intercambio.','Change one detail in the scene without warning. Have the learner ask what changed, confirm the new detail and finish the conversation without reading. Correct one sentence together and try the exchange again.','临时改变场景中的一个细节。让学生问清变化、确认新信息，再脱稿完成对话。一起修改一句话，然后再练一遍。')],
+ ['55–60',index===units.length-1?T('Contrasta el mensaje con lo que acordaron. Pide corregir cualquier discrepancia y entregar una versión final. Anota un logro y un objetivo para el siguiente nivel.','Compare the message with the agreement. Have the learner fix discrepancies and submit a final version. Record one achievement and one next-level goal.','把确认信息与双方约定对照。请学生纠正不一致之处并提交最终版本。记录一个成果和一个进阶目标。'):T('Evalúa si consiguió la tarea, transmitió los datos y respondió sin leer. Con menos de dos logros, retoma la escena al inicio de la próxima clase.','Check task completion, accurate details and an unscripted reply. If fewer than two are met, revisit this scene next time.','检查三个目标：完成任务、信息准确、脱稿回应。达成不足两项，下节课先复习这个场景。')]
 ].map(([min,task])=>`<div class="time"><b>${min}</b><p>${task}</p></div>`).join('')}</section>`
 const choices=(rows,act)=>`<div class="choices">${rows.map((r,i)=>btn(act,'<b>'+String.fromCharCode(65+i)+'</b>'+v(r),'data-i="'+i+'"')).join('')}</div>`
-const unit=()=>`<div class="over">${step()} · 50 min</div><h2>${t(item.title)}</h2><p class="goal">${t(item.goal)}</p>
+const unit=()=>`<div class="over">${step()} · ${T('60 min','60 min','60 分钟')}</div><h2>${t(item.title)}</h2><p class="goal">${t(item.goal)}</p>
 ${teacher?guide():''}
 <section><div class="between head"><h3>${T('La conversación','Conversation','对话')}</h3><div class="toggles">${target?btn('sounds',T('Pinyin','Pinyin','拼音'),'aria-pressed="true"'):''}${btn('translation',T('Traducción','Translation','翻译'),'aria-pressed="true"')}</div></div>
 <div class="dialogue">${item.dialogue.map((r,i)=>`<div class="line"><b>${i%2?'B':'A'}</b><div><strong>${v(r)}</strong>${target?'<div class="sounds" lang="zh-Latn">'+r[3]+'</div>':''}<div class="translation">${v(r,bridge)}</div></div></div>`).join('')}</div></section>

@@ -13,7 +13,7 @@ const quickLinks = [
   { name: '¿Quiénes somos?', href: '#about' },
   { name: 'Ventajas', href: '#benefits' },
   { name: 'Inscribirme', href: '#enrollment' },
-  { name: 'Clase de prueba', href: '#trial' },
+  { name: 'Clase individual', href: '#clase-individual' },
   { name: 'Intérprete', href: '#interpretation' },
 ];
 

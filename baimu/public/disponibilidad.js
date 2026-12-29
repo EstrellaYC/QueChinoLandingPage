@@ -45,7 +45,7 @@ export function showAvailability({modal,dialog,T,locale,zone}){
  const noHold=T('Consultar un horario no lo reserva.','Checking a time does not reserve it.','查看时段不会自动预约。')
  const city=zone.split('/').pop().replaceAll('_',' ')
  modal(T('Horarios disponibles','Available times','可预约时段'),`
-  <div class="avail-caption">${icon('date',18)} ${T('Clases uno a uno','Private lessons','一对一课程')} · <span id="avail-duration">50 ${T('min','min','分钟')}</span> · ${T('28 días','28 days','28 天')}</div>
+  <div class="avail-caption">${icon('date',18)} ${T('Clases uno a uno','Private lessons','一对一课程')} · <span id="avail-duration">60 ${T('min','min','分钟')}</span> · ${T('28 días','28 days','28 天')}</div>
   <p class="avail-note"></p>
   <div class="avail-zones" role="group" aria-label="${T('Zona horaria','Time zone','时区')}" ${zone===mexico?'hidden':''}>
    <button type="button" data-zone="local" aria-pressed="true">${localLabel}</button>

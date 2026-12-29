@@ -4,7 +4,8 @@ export function school({tariffs,marketFor,units,exam,settings,all,findRecord,get
   str,email,zone,period,blocks,slots,available,syncMeeting,queue,checkout,origin,moveEvent,identity}){
  const marketOf=s=>marketFor(s.subject,s.market||'intl',s.lang)
  const priceList=s=>tariffs[marketOf(s)]
- const lessonPeriod=start=>({start,end:new Date(Date.parse(start)+50*60000).toISOString()})
+ const lessonPeriod=(start,minutes)=>({start,end:new Date(Date.parse(start)+minutes*60000).toISOString()})
+ const currentOffer=(pack,rates)=>pack.total===rates.plans[pack.count]&&pack.currency===rates.currency&&pack.lessonMinutes===rates.lessonMinutes
  const pick=(lang,es,en,zh)=>({es,en,zh})[lang]||es
  const allowed=student=>{check(!student.paused,403,'closed');if(beta)check(beta.accepts(student.email),403,'closed')}
  const ledger=student=>all('pack').filter(p=>p.studentId===student.id)
@@ -53,12 +54,13 @@ export function school({tariffs,marketFor,units,exam,settings,all,findRecord,get
   check(b.accept===true&&[1,4,8,12].includes(b.count))
   const open=ledger(s).find(p=>p.status==='processing'||p.status==='pending'&&p.until>Date.now())
   if(open){
-   check(open.status==='pending'&&open.url&&open.count===b.count,409,'conflict')
+   check(open.status==='pending'&&open.url&&open.count===b.count&&currentOffer(open,priceList(s)),409,'conflict')
    return {url:open.url}
   }
   const {plans,currency,lessonMinutes}=priceList(s)
-  const total=plans[b.count], unitAmount=total/b.count
-  check(Number.isSafeInteger(unitAmount)&&unitAmount>0)
+  // A rounded per-lesson average must never be multiplied back into the charge.
+  const total=plans[b.count]
+  check(Number.isSafeInteger(total)&&total>0)
   const p={kind:'pack',id:uid(),studentId:s.id,count:b.count,total,currency,lessonMinutes,market:marketOf(s),subject:s.subject,
    created:Date.now(),until:Date.now()+35*60000,status:'pending',acceptedAt:Date.now()}
   if(demo){transaction(()=>applied(p));return {ok:true}}
@@ -66,7 +68,7 @@ export function school({tariffs,marketFor,units,exam,settings,all,findRecord,get
   const dest=origin+'/alumno.html?lang='+s.lang+'&subject='+s.subject+'&market='+marketOf(s)
   try{
    const session=await checkout({id:p.id,email:s.email,items:[{
-    name:pick(s.lang,'Clase individual · 50 min','Private lesson · 50 min','一对一课程 · 50 分钟'),quantity:p.count,unitAmount}],
+    name:p.count+' × '+pick(s.lang,'Clase individual','Private lesson','一对一课程')+' · '+lessonMinutes+pick(s.lang,' min',' min',' 分钟'),quantity:1,unitAmount:total}],
     currency:p.currency,lang:s.lang,successUrl:dest,cancelUrl:dest,expiresAt:Math.floor(p.until/1000)})
    p.session=session.id;p.url=session.url;save(p)
    return {url:session.url}
@@ -109,13 +111,13 @@ export function school({tariffs,marketFor,units,exam,settings,all,findRecord,get
     lesson=get(b.id,'order')
     check(lesson.studentId===s.id&&lesson.packageLesson&&lesson.status==='paid'&&!lesson.moving&&!lesson.issue&&!lesson.googlePending&&!lesson.googleIssue&&lesson.synced&&Date.parse(lesson.start)>Date.now(),409,'conflict')
     check(!b.previousStart||lesson.start===b.previousStart,409,'conflict')
-    lesson.moving=lessonPeriod(start)
-    lesson.moving.end=new Date(Date.parse(start)+Date.parse(lesson.end)-Date.parse(lesson.start)).toISOString()
+    // Moving an existing booking preserves the time reserved when it was made.
+    lesson.moving=lessonPeriod(start,(Date.parse(lesson.end)-Date.parse(lesson.start))/60000)
    }else{
     check(balance(now)>0,409,'balance')
     lesson={kind:'order',id:uid(),type:'one',packageLesson:true,studentId:s.id,name:s.name,email:s.email,zone:s.zone,
      subject:s.subject,lang:s.lang,goal:str(b.goal,1200,0)||pick(s.lang,'Clase individual','Private lesson','一对一课程'),
-     created:Date.now(),paidAt:Date.now(),total:0,status:'paid',consent:true,market:marketOf(s),currency:priceList(s).currency,...lessonPeriod(start)}
+     created:Date.now(),paidAt:Date.now(),total:0,status:'paid',consent:true,market:marketOf(s),currency:priceList(s).currency,...lessonPeriod(start,priceList(s).lessonMinutes)}
    }
    save(lesson)
   })
@@ -155,7 +157,7 @@ export function school({tariffs,marketFor,units,exam,settings,all,findRecord,get
    const active=s&&ledger(s).find(p=>p.status==='pending'&&p.until>Date.now())
    const result={demo,beta:!!beta,ready:ready()&&!s?.paused,currency:rates.currency,plans:rates.plans,market,lessonMinutes:rates.lessonMinutes,unitPrice:rates.plans[1],authMode:'code',
     policy:settings.policy[lang]||settings.policy.es,contact:settings.contact,student:null,lessons:[],purchases:[],slots:[],
-    pendingUrl:s?.paused?undefined:active?.url}
+    pendingUrl:!s?.paused&&active&&currentOffer(active,rates)?active.url:undefined}
    if(s){
     Object.assign(result,details(s))
     if(result.ready)try{result.slots=await available()}catch{result.calendarIssue=true}
@@ -186,7 +188,7 @@ export function school({tariffs,marketFor,units,exam,settings,all,findRecord,get
   allowed(s)
   check((!b.subject||b.subject===s.subject)&&(!b.market||b.market===market),409,'conflict')
   if(b.action==='buy'){
-   check((b.unitPrice===undefined||b.unitPrice===rates.plans[1])&&(b.amount===undefined||b.amount===rates.plans[b.count]),409,'conflict')
+   check((b.unitPrice===undefined||b.unitPrice===rates.plans[1])&&(b.amount===undefined||b.amount===rates.plans[b.count])&&(b.lessonMinutes===undefined||b.lessonMinutes===rates.lessonMinutes),409,'conflict')
    return buy(s,b)
   }
   if(b.action==='book'||b.action==='move')return schedule(s,b)

@@ -39,7 +39,6 @@ export function installFaq({T,context,openAction}){
    guide:T('Guía del alumno','Student guide','学生指南'),
    rates:T('Ver tarifas','See pricing','查看学费'),
    group:T('Solicitar lugar','Request a place','申请名额'),
-   'quote:trial':T('Preguntar por la prueba','Ask about a trial','咨询试听课'),
    advice:T('Pedir asesoría','Ask about coaching','咨询辅导'),
    courses:T('Ver los cursos','Explore courses','查看专题课程'),
    quiz:T('Hacer el quiz','Take the quiz','开始测试'),
@@ -100,7 +99,7 @@ export function installFaq({T,context,openAction}){
    let data=context(),query=question
    if(last&&['private','group','advice','trial'].includes(last.topic)&&/^[¿\s]*(?:y |and |what about |en |in |para |用|那)?(?:en |in |de |para )?(?:pesos|usd|mxn|mexico|méxico|mexican pesos|dólares|dolares|dollars|美元|墨西哥比索|1|4|8|12|16)(?: clases| lessons|节|呢|[?？.\s])*$/i.test(question)){
     data={...data,market:last.market,subject:last.subject}
-    const contextWord={private:'paquete',trial:'prueba',advice:'asesoría',group:'grupo'}[last.topic]
+    const contextWord={private:'paquete',trial:/\d/.test(question)?'paquete':'prueba',advice:'asesoría',group:'grupo'}[last.topic]
     query=contextWord+' '+(/\d/.test(question)?'':last.count)+' '+question
    }
    const result=answer(query,data)

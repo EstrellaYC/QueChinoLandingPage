@@ -3,7 +3,7 @@ import { Menu, X } from 'lucide-react';
 
 const navLinks = [
   { name: 'Nosotros', href: '#about' },
-  { name: 'Clase de prueba', href: '#trial' },
+  { name: 'Clase individual', href: '#clase-individual' },
   { name: 'Curso grabado', href: '#curso' },
   { name: 'Intérprete', href: '#interpretation' },
 ];

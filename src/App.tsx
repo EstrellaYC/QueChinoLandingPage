@@ -10,7 +10,7 @@ import Hero from './sections/Hero';
 import About from './sections/About';
 import Benefits from './sections/Benefits';
 import Enrollment from './sections/Enrollment';
-import TrialClass from './sections/TrialClass';
+import IndividualClass from './sections/TrialClass';
 import Interpretation from './sections/Interpretation';
 import Footer from './sections/Footer';
 import CourseProduct from './sections/CourseProduct';
@@ -32,7 +32,7 @@ const HomePage = () => {
       <About />
       <Benefits />
       <Enrollment />
-      <TrialClass />
+      <IndividualClass />
       <CourseProduct />
       <Interpretation />
     </>

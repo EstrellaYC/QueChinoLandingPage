@@ -36,18 +36,20 @@ function nearest(q){
  return topic
 }
 const paid=/\b(pague|pagado|pagada|cobraron|pagamos|paid|charged|missing credits|pago duplicado|pagar otra vez)\b|已付|已经付|付过|付了|没到账|重复扣款|扣款/
+export const asksTrial=q=>/prueba|muestra|probar|\btrial\b|try (?:a|one) (?:class|lesson)|试听|体验课|试课|试一节课/.test(q)
 function classify(q){
  if(/@|(?:\d[\s._()-]*){7,}|\bqc-[a-z0-9]+|\b(cvv|cvc|contrasena|password|codigo de recuperacion|recovery code|pin)\s*[:=]|\b(sk|pk)_(test|live)_|密码[是：:]|验证码[是：:]|https?:\/\//.test(q))return 'sensitive'
  if(/reembols|rembols|devolucion|refund|退款|退费|cancel|取消/.test(q))return 'change'
  if(paid.test(q))return 'payment'
  if(/^(hola|hi|hello|buenas|你好|您好)[\s!！.,，?]*$/.test(q))return 'hello'
+ if(/prueba (?:de )?(?:nivel|ubicacion|colocacion)|placement test|分级测试/.test(q))return 'level'
+ if(asksTrial(q)&&!/grup|group|小班|小组/.test(q))return 'trial'
  if(/idiomas|languages|语种|哪些语言|quiero (aprender|estudiar)|want to learn|我想学|教西班牙语|教中文/.test(q)&&!/precio|cuesta|horario|grup|group|cost|price|小班|小组|多少|interpret|traduc|viaj|travel|旅游|canton|prueba|trial|试听|desde cero|零基础|hsk/.test(q))return 'languages'
  if(/zoom|meet\b|plataforma|video call|上课平台/.test(q)&&/clases?|lessons?|上课/.test(q)&&!/horario|apartas|reserv|availab|预约/.test(q))return 'platform'
  if(/reschedul|reagend|reprogram|cambi\w* (el |mi |de |una |la )?(dia|hora|fecha|clase|sesion)|mover .{0,12}(clase|sesion)|move (my |a |one )?(lesson|class)|change .{0,12}(time|lesson|class)|改期|调课|换时间|改时间|vigencia|caduc|expir|有效期/.test(q))return 'change'
  if(/interpre|traduct|traduccion|translat|junta|consecutiva|simultanea|en sitio|on[ -]?site|zoom|口译|翻译|交传|同传/.test(q))return 'interpreting'
  if(/disponib|horario|agenda|reserv|apartas|hueco|manana a las|cupo|book(ing)?\b|schedule|availab|time zone|slots?\b|google meet|when can|预约|空位|时区|时间表|上课时间|有空/.test(q)&&!/grup|group|小班|小组/.test(q))return 'schedule'
  if(/grup|group|小班|组班|小组|开班|拼班|几人班|几个人|团体/.test(q))return 'group'
- if(/prueba|muestra|probar|trial|try a class|试听|体验课|试课/.test(q))return 'trial'
  if(/asesor|mentori|coaching|reforzar|辅导/.test(q))return 'advice'
  if(/canton|viaj|turis|feria|trip|travell?|touris|self.paced|广交会|旅游|旅行|自学课|\bcursos\b|\bcourses\b/.test(q))return 'courses'
  if(/nivel|principiant|desde cero|hsk|quiz|examen|beginner|placement|level|零基础|水平|分级|测试/.test(q))return 'level'
@@ -66,7 +68,7 @@ export function answer(question,{config,lang,market,subject}){
  const language=/espanol|spanish|西班牙语|西语/.test(q)?'es':/chino|mandarin|chinese|汉语|中文/.test(q)?'zh':subject
  const region=language==='es'||/usd|dolares|dollars|internacional|international|美元/.test(q)?'intl':/mxn|mexico|pesos|墨西哥/.test(q)?'mx':market
  const t=config.tariffs?.[region]
- const price=cents=>(cents/100).toLocaleString('en-US')+' '+t.currency.toUpperCase()
+ const price=cents=>(cents/100).toLocaleString('en-US',{maximumFractionDigits:2})+' '+t.currency.toUpperCase()
  const available=config.commercial&&config.ready&&config.enabledMarkets?.[region]&&!config.beta&&!config.demo
  const closed=T('El pago en esta página aún no está habilitado.','Checkout on this page is not open yet.','本页暂未开放付款。')
  const tax=config.taxMode==='inclusive'?T('IVA incluido cuando aplica.','Includes applicable VAT.','已含适用的增值税。'):''
@@ -78,12 +80,21 @@ export function answer(question,{config,lang,market,subject}){
  case 'languages':return reply(T('Báimù ofrece clases de mandarín y de español. Hay clases individuales y grupos por nivel y horario. Las clases de español usan la tarifa internacional en USD.','Báimù teaches Mandarin and Spanish in private lessons and groups matched by level and schedule. Spanish lessons use international USD pricing.','白暮提供中文和西班牙语课程，可以选一对一，也可以按水平和时间参加小班。西班牙语课按国际标准以美元计价。'),'rates')
  case 'platform':return reply(T('Las clases son en línea. Confirma la plataforma con Báimù antes de pagar. Este chat no genera enlaces de reunión.','Lessons are online. Confirm the platform with Báimù before paying. This chat cannot create meeting links.','课程在线进行。付款前请与白暮确认上课平台。这里不能生成会议链接。'),'support')
  case 'private':{
-  const count=/\b(doce|twelve)\b|十二/.test(q)?12:Number(q.match(/(?:^|\s)(12|8|4|1)(?!\d)/)?.[1])
-  const plans=Object.entries(t.plans).filter(([n])=>!t.plans[count]||Number(n)===count).map(([n,value])=>n+T(+n===1?' clase':' clases',+n===1?' lesson':' lessons',' 节课')+' · '+price(value))
-  return reply(course+T(' uno a uno',' one-to-one','一对一')+' · '+t.lessonMinutes+' min\n'+plans.join('\n')+'\n'+tax+(available?'':' '+closed),'rates')
+  const count=/\b(doce|twelve)\b|十二/.test(q)?12:Number(q.match(/(?:^|\s|(?<=\p{Script=Han}))(12|8|4|1)(?!\d|,\d)/u)?.[1])
+  const plans=Object.entries(t.plans).filter(([n])=>!t.plans[count]||Number(n)===count).map(([n,value])=>{
+   const total=n+T(+n===1?' clase':' clases',+n===1?' lesson':' lessons',' 节课')+' · '+(+n>1?T('','','共 '):'')+price(value)
+   if(+n===1)return total
+   const average=(value%n?'≈ ':'')+price(value/n)+T(' por clase',' per lesson',' / 节')
+   return total+T(' en total',' total','')+' ('+average+')'
+  })
+  return reply(course+T(' uno a uno',' one-to-one','一对一')+' · '+t.lessonMinutes+T(' min',' min',' 分钟')+'\n'+plans.join('\n')+'\n'+tax+(available?'':' '+closed),'rates')
  }
  case 'group':return reply(course+' · '+T('Grupos de 6 a 8 personas con nivel y horario compatibles. Cada clase dura 60 minutos. Precios por alumno','Groups of 6–8 with matching levels and schedules. Each class is 60 minutes. Per student','6 至 8 人小班，按水平和时间分班。每节 60 分钟，每人学费')+'\n'+Object.entries(t.groups).map(([n,total])=>n+T(' clases',' lessons',' 节课')+' · '+price(total)).join('\n')+'\n'+tax+' '+T('Solicitar lugar no confirma el grupo.','Applying does not confirm a group.','申请后需等待开班确认。'),'group')
- case 'trial':return reply(course+T(' · Prueba individual',' · Private trial',' · 一对一试听课')+' · 30 min · '+price(t.trial)+'\n'+T('Puedes empezar desde cero. En la prueba revisas tu nivel y defines tu objetivo con Báimù.','Beginners are welcome. Check your level and set a goal with Báimù during the trial.','零基础也可以试听，白暮会帮你了解水平，明确学习目标。')+' '+tax,'quote:trial')
+ case 'trial':return reply(course+' · '+T(
+  'Empiezas con una clase individual completa de '+t.lessonMinutes+' minutos por '+price(t.plans[1])+'. Puedes tomar solo esa clase y decidir después si quieres continuar.',
+  'You start with a full '+t.lessonMinutes+'-minute private lesson for '+price(t.plans[1])+'. You can take just that lesson and decide later whether to continue.',
+  '第一节就是完整的一对一课程，时长 '+t.lessonMinutes+' 分钟，学费为 '+price(t.plans[1])+'。可以先上一节，再决定是否继续。'
+ )+'\n'+tax+(available?'':' '+closed),'rates')
  case 'advice':return reply(course+' · 60 min · '+price(t.mentoring)+'\n'+T('La asesoría se centra en lo que quieras reforzar. Al escribirle a Báimù, cuéntale qué necesitas practicar.','Coaching focuses on a specific skill. Tell Báimù what you want to practice.','专项辅导针对你的薄弱环节。联系白暮时请说明想练习的内容。')+' '+tax,'advice')
  case 'schedule':return reply(T('Abre la agenda para ver las clases individuales disponibles en tu zona horaria. Consultar un horario no aparta el lugar. Para reservar necesitas saldo en Mis clases.','Open the live schedule to see private lessons in your time zone. Viewing a slot does not hold it. Use your credits in My lessons to book.','打开课表，查看你所在时区可约的一对一课程。查看不会占位，预约需在「我的课程」中使用课时。'),'availability')
  case 'change':

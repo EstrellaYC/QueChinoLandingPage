@@ -19,15 +19,15 @@ function ask(question, {lang='es', market='mx', subject='zh', rates=tariffs}={})
 test('La tarifa mexicana de 12 clases individuales se muestra en pesos',()=>{
   const {topic,text}=ask('¿Cuánto cuesta el paquete de 12 clases individuales?')
   assert.equal(topic,'private')
-  assert.match(text,/5,?700/)
-  assert.match(text,/MXN/i)
+  assert.match(text,/4,999 MXN en total/)
+  assert.match(text,/≈ 416\.58 MXN por clase/)
 })
 
 test('La tarifa internacional de 12 clases se muestra en dólares',()=>{
   const {topic,text}=ask('How much is a pack of 12 private lessons?',{lang:'en',market:'intl'})
   assert.equal(topic,'private')
-  assert.match(text,/540/)
-  assert.match(text,/USD/i)
+  assert.match(text,/270 USD total/)
+  assert.match(text,/22\.5 USD per lesson/)
 })
 
 test('El catálogo vigente manda sobre el idioma de la página',()=>{
@@ -84,9 +84,34 @@ test('No se ofrecen cobros en una región deshabilitada ni se confirma una plata
 })
 
 test('Se distinguen el idioma de estudio y la moneda solicitada',()=>{
-  assert.match(ask('12 lessons in pesos?',{lang:'en',market:'intl'}).text,/5,700 MXN/)
+  assert.match(ask('12 lessons in pesos?',{lang:'en',market:'intl'}).text,/4,999 MXN/)
   assert.match(ask('我在墨西哥，西班牙语小班多少钱？',{lang:'zh'}).text,/99 USD/)
   assert.equal(ask('我想学西班牙语',{lang:'zh'}).subject,'es')
   assert.equal(ask('¿Cuánto cuesta la prueba?').topic,'trial')
   assert.equal(ask('¿Puedo empezar de cero?').action,'quiz')
+  assert.equal(ask('¿Hay una prueba de nivel?').action,'quiz')
+})
+
+test('Las preguntas sobre una prueba explican la primera clase completa en ambos mercados',()=>{
+ for(const [lang,question,complete] of [['es','¿Puedo reservar una clase de prueba?','completa de 60 minutos'],['en','Can I book a trial lesson?','full 60-minute'],['zh','可以预约试听课吗？','完整的一对一课程，时长 60 分钟']]){
+  for(const [market,price] of [['mx','600 MXN'],['intl','33 USD']]){
+   const result=ask(question,{lang,market})
+   assert.equal(result.action,'rates')
+   assert.ok(result.text.includes(complete))
+   assert.ok(result.text.includes(price))
+   assert.doesNotMatch(result.text,/30 min|30 分钟|199 MXN|25 USD|NaN|undefined/)
+  }
+ }
+ assert.equal(ask('trial',{rates:{}}).action,'support')
+ assert.match(ask('¿Hay prueba para español?').text,/33 USD/)
+})
+
+test('Cada paquete indica su importe íntegro y su costo medio con precisión de centavos',()=>{
+ for(const [lang,question] of [['es','¿Cuánto cuestan 12 clases?'],['en','How much are 12 lessons?'],['zh','购买12节课多少钱？']]){
+  for(const [market,total,unit] of [['mx','4,999 MXN','≈ 416.58 MXN'],['intl','270 USD','22.5 USD']]){
+   const {text}=ask(question,{lang,market})
+   assert.ok(text.includes(total)&&text.includes(unit)&&text.includes(lang==='zh'?'60 分钟':'60 min'),text)
+   assert.doesNotMatch(text,/416\.583|4,998\.96|5,700 MXN|540 USD|50 min/)
+  }
+ }
 })
