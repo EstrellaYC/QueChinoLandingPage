@@ -247,7 +247,7 @@ body:has(dialog[open]){overflow:hidden}
 .google-uri,.google-upload,.google-sync{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .google-uri,.google-upload{margin-top:10px}
 .google-uri{background:var(--paper);padding:10px 14px;border-radius:6px}
-.google-uri code{flex:1 1 330px;font-size:13px;user-select:all}
+.google-uri code{flex:1 1 330px;min-width:0;overflow-wrap:anywhere;font-size:13px;user-select:all}
 .google-upload input[type=file]{flex:1 1 280px;font-size:14px;padding:7px}
 .google-upload input::file-selector-button{font:inherit;color:var(--ink);font-weight:700;margin-right:10px;padding:7px;border-radius:4px;background:var(--paper);border:1px solid var(--stroke);cursor:pointer}
 .google-panel [role=status]{font-weight:600;color:#6d4316}

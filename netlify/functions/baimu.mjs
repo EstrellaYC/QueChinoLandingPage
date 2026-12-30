@@ -8,6 +8,7 @@ import {privateShelf} from '../../baimu/library.mjs'
 import {edition} from '../../baimu/edition.mjs'
 import {previousFiles} from '../../baimu/previous-edition.mjs'
 import {livePackages} from '../../baimu/live-packages.mjs'
+import {calendarKey} from '../../baimu/calendar-vault.mjs'
 
 let database
 const failure=status=>Response.json({error:status===503?'unavailable':'closed'},{status,headers:{'cache-control':'no-store'}})
@@ -42,6 +43,19 @@ export default async function baimu(req,context){
    if(path==='/baimu/api/library/install')return await env.LIBRARY.install(req)
   }
   if(process.env.BAIMU_STORAGE!=='postgres'){
+   if(url.origin==='https://www.quechino.com'&&/^\/baimu\/api\/(?:google\/(?:start|callback|check|disconnect)|portal|config|availability|admin|slots|study)$/.test(path)){
+    env.PAYMENT_MODE='live'
+    env.GOOGLE_TEACHER_EMAIL=process.env.BAIMU_GOOGLE_TEACHER_EMAIL||'baimu@quechino.com'
+    try{
+     env.GOOGLE_VAULT_KEY=process.env.BAIMU_GOOGLE_VAULT_KEY||
+      await calendarKey(getStore({name:'baimu-private-calendar-v1',consistency:'strong'}))
+    }catch{
+     // Without a key, new connections stay disabled. An existing pairing
+     // cannot be read and blocks booking rather than ignoring busy times.
+     env.GOOGLE_VAULT_KEY=''
+    }
+    if(context.waitUntil)execution.waitUntil=context.waitUntil.bind(context)
+   }
    if(url.origin==='https://www.quechino.com'&&/^\/baimu\/api\/(?:stripe|portal|config|availability|admin|slots|study)$/.test(path)){
     const vault=getStore({name:'baimu-private-checkout-v1',consistency:'strong'})
     const live=await livePackages(vault)

@@ -227,10 +227,17 @@ async function gDeliver(g,order){
   if(!latest||!JSON.parse(latest.body).googlePending)return
  }
 }
-async function gReconcile(g,actor,admin){
+async function gReconcile(g,actor,admin,afterCommit){
  if(!g.config?.refresh||!actor)return
  // Repair at most one due event per authenticated refresh, never from the public feed.
  const row=await g.env.DB.prepare("SELECT body FROM docs WHERE kind='order' AND (?=1 OR owner=?) AND json_extract(body,'$.mode')=? AND json_extract(body,'$.packageLesson')=1 AND json_extract(body,'$.status')='paid' AND json_extract(body,'$.end')>? AND COALESCE(json_extract(body,'$.googleNext'),0)<=? ORDER BY COALESCE(json_extract(body,'$.googleNext'),0) LIMIT 1")
   .bind(admin?1:0,actor,gMode(g.env),iso(Date.now()),Date.now()).first()
- if(row)await gProcess(g,JSON.parse(row.body))
+ if(!row)return
+ const order=JSON.parse(row.body)
+ if(afterCommit){
+  afterCommit(async DB=>{
+   const live=await gRead({...g.env,DB})
+   if(live.config?.key===g.config.key)await gProcess(live,order)
+  })
+ }else await gProcess(g,order)
 }

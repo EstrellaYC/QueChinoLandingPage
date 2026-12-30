@@ -86,6 +86,13 @@ async function transact(ctx){
   if(await writeChanges(db,lock.results[0].revision,changes)){
    const event=[...changes.values()].find(x=>x.kind==='order'&&x.googlePending)
    if(event&&ctx.google?.config?.refresh){
+    if(ctx.execution?.afterCommit){
+     ctx.execution.afterCommit(async DB=>{
+      const live=await gRead({...ctx.google.env,DB})
+      if(live.config?.key===ctx.google.config.key)await gDeliver(live,event)
+     })
+     return answer
+    }
     if(!ctx.admin&&ctx.execution?.waitUntil){
      ctx.execution.waitUntil(gDeliver(ctx.google,event).catch(()=>{}))
      return answer
@@ -167,7 +174,7 @@ export default {
     return json(await handle({...ctx,records:row?[JSON.parse(row.body)]:[],changes:new Map()}))
    }
    if(!post&&(ctx.admin||path==='/api/portal')){
-    const repair=gReconcile(ctx.google,actor,ctx.admin).catch(()=>{})
+    const repair=gReconcile(ctx.google,actor,ctx.admin,execution?.afterCommit).catch(()=>{})
     if(execution?.waitUntil)execution.waitUntil(repair)
     else await repair
    }

@@ -418,7 +418,10 @@ async function reload(force=false){
  reading=(async()=>{
   try{
    const snapshot=await request()
-   if(snapshot.isOwner&&query.get('admin')==='1'){location.replace('/admin');return}
+   if(snapshot.isOwner&&panelEntry){
+    location.replace(location.hash==='#ajustes'?'/admin#ajustes':'/admin')
+    return
+   }
    if(version!==own)return
    if(libraryEntry&&snapshot.signedIn&&snapshot.student&&!snapshot.student.paused){location.replace(libraryPath);return}
    if(!online&&$('#modalError')?.textContent===msg.network)feedback('')

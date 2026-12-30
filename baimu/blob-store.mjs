@@ -55,14 +55,42 @@ async function webhookBytes(req){
  return Buffer.concat(chunks,size)
 }
 
-// A strong, site-scoped store serializes local changes. Building Payment Link
-// URLs and verifying signatures are local. Never forward Stripe API keys,
-// OAuth or Calendar credentials into the retry loop.
+// Retry only database operations. Google consumes an authorization code once,
+// and Calendar writes must see the reservation in a committed snapshot first.
+function calendarDatabase(SQL,store){
+ async function execute(statements){
+  for(let attempt=0;attempt<4;attempt++){
+   const prior=await store.getWithMetadata(key,{type:'arrayBuffer'})
+   if(!prior?.etag||!prior.data?.byteLength)throw Error('No school database')
+   const db=new SQL.Database(new Uint8Array(prior.data))
+   try{
+    const session=adapter(db),before=changes(db)
+    const output=await session.batch(statements.map(s=>session.prepare(s.sql).bind(...s.args)))
+    if(changes(db)===before)return output
+    const bytes=db.export()
+    const result=await store.set(key,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),{onlyIfMatch:prior.etag})
+    if(result.modified)return output
+   }finally{db.close()}
+  }
+  throw Error('Calendar database busy')
+ }
+ function prepare(sql,args=[]){
+  return {sql,args,bind(...values){return prepare(sql,values)},
+   async first(){return (await execute([this]))[0].results[0]??null},
+   async run(){return (await execute([this]))[0]}}
+ }
+ return {prepare,batch:execute}
+}
+
+// A failed or superseded attempt drops all its scheduled work. The pending
+// flag on the committed lesson allows a later portal refresh to repair it.
 export async function blobApp(req,env,execution,store){
  try{
   const url=new URL(req.url)
   if(url.origin!==env.BAIMU_ORIGIN||!/^\/baimu(?:\/|$)/.test(url.pathname))return new Response(null,{status:403})
   const webhook=url.pathname==='/baimu/api/stripe'
+  const google=/^\/baimu\/api\/google\/(start|callback|check|disconnect)$/.test(url.pathname)
+  const calendar={GOOGLE_VAULT_KEY:env.GOOGLE_VAULT_KEY,GOOGLE_TEACHER_EMAIL:env.GOOGLE_TEACHER_EMAIL}
   let payloadBytes
   if(webhook){
    if(!['live','test'].includes(env.PAYMENT_MODE)||!/^whsec_\S+$/.test(env.STRIPE_WEBHOOK_SECRET||''))return unavailable()
@@ -71,10 +99,15 @@ export async function blobApp(req,env,execution,store){
    payloadBytes=await webhookBytes(req)
    if(!payloadBytes)return new Response(null,{status:413})
   }else{
-   if(/^\/baimu\/api\/(?:stripe|google)(?:\/|$)/.test(url.pathname))return unavailable()
+   if(/^\/baimu\/api\/(?:stripe|google)(?:\/|$)/.test(url.pathname)&&(!google||!/^[a-f0-9]{64}$/.test(calendar.GOOGLE_VAULT_KEY||'')))return unavailable()
    if(Number(req.headers.get('content-length'))>86000)return new Response(null,{status:413})
   }
   const SQL=await (engine??=initSqlJs())
+  if(google){
+   return await app(req,{...calendar,DB:calendarDatabase(SQL,store),BAIMU_ORIGIN:env.BAIMU_ORIGIN,
+    BAIMU_ADMIN_ID:env.BAIMU_ADMIN_ID,BAIMU_OWNER_DIGEST:env.BAIMU_OWNER_DIGEST,PAYMENT_MODE:env.PAYMENT_MODE},
+    {ip:execution?.ip})
+  }
   for(let attempt=0;attempt<3;attempt++){
    const prior=await store.getWithMetadata(key,{type:'arrayBuffer'})
    if(prior&&(!prior.etag||!prior.data?.byteLength))return unavailable()
@@ -85,22 +118,32 @@ export async function blobApp(req,env,execution,store){
      db.run("INSERT INTO version_lock(id,revision,ticket) VALUES(1,0,'-') ON CONFLICT(id) DO NOTHING")
     }
     const baseline=changes(db)
+    let deferred
     const input=webhook?new Request(req.url,{method:'POST',headers:req.headers,body:payloadBytes,signal:req.signal}):req.clone()
     const result=await app(input,{
+     ...calendar,
      DB:adapter(db),BAIMU_ORIGIN:env.BAIMU_ORIGIN,BAIMU_ADMIN_ID:env.BAIMU_ADMIN_ID,
      ASSETS:env.ASSETS,LIBRARY:env.LIBRARY,BAIMU_OWNER_DIGEST:env.BAIMU_OWNER_DIGEST,CLASS_TAX_MODE:'inclusive',
      PAYMENT_MODE:env.PAYMENT_MODE,OPEN_PACKAGES:env.OPEN_PACKAGES,
      STRIPE_WEBHOOK_SECRET:env.STRIPE_WEBHOOK_SECRET,STRIPE_ACCOUNT_LABEL:env.STRIPE_ACCOUNT_LABEL,
      STRIPE_LINKS_JSON:env.STRIPE_LINKS_JSON,TEACHING_SCHEDULE:env.TEACHING_SCHEDULE,INITIAL_CLASS_OFFER:env.INITIAL_CLASS_OFFER
-    },{ip:execution?.ip})
+    },{ip:execution?.ip,afterCommit(task){deferred=task}})
     // Failed login attempts must persist their rate limits. Never commit
     // partial account state after an internal error or expose unsaved cookies.
-    if(result.status>=500||changes(db)===baseline)return result
-    const condition=prior?{onlyIfMatch:prior.etag}:{onlyIfNew:true}
-    const bytes=db.export()
-    const payload=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)
-    const {modified}=await store.set(key,payload,condition)
-    if(modified)return result
+    if(result.status>=500)return result
+    if(changes(db)!==baseline){
+     const condition=prior?{onlyIfMatch:prior.etag}:{onlyIfNew:true}
+     const bytes=db.export()
+     const payload=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)
+     const {modified}=await store.set(key,payload,condition)
+     if(!modified)continue
+    }
+    if(deferred&&result.ok){
+     const work=deferred(calendarDatabase(SQL,store)).catch(()=>{})
+     if(execution?.waitUntil)execution.waitUntil(work)
+     else await work
+    }
+    return result
    }finally{db.close()}
   }
  }catch{

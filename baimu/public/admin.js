@@ -404,12 +404,14 @@ function googleSettings(){
   const setup=g.available&&el('details',{class:'google-setup',open:!g.configured},
     el('summary',{},g.configured?'Usar otro cliente OAuth':'Preparar la primera conexión'),
     el('ol',{},
-      el('li',{},'En tu proyecto de Google Cloud, activa ',el('a',{href:'https://console.cloud.google.com/apis/library/calendar-json.googleapis.com',target:'_blank',rel:'noopener noreferrer'},'Google Calendar API'),'.'),
+      el('li',{},'En el proyecto de Báimù, activa ',el('a',{href:'https://console.cloud.google.com/apis/library/calendar-json.googleapis.com',target:'_blank',rel:'noopener noreferrer'},'Google Calendar API'),'.'),
+      el('li',{},'Abre ',el('a',{href:'https://console.cloud.google.com/auth/overview',target:'_blank',rel:'noopener noreferrer'},'Google Auth Platform'),'. Si ves «Comenzar», configura el nombre de la app y el correo de soporte. Si está en pruebas, agrega la cuenta de tu calendario en ',el('a',{href:'https://console.cloud.google.com/auth/audience',target:'_blank',rel:'noopener noreferrer'},'Público → Usuarios de prueba'),'.'),
       el('li',{},'Crea un ',el('a',{href:'https://console.cloud.google.com/auth/clients',target:'_blank',rel:'noopener noreferrer'},'cliente OAuth'), ' de tipo ',el('strong',{},'Aplicación web'),'. Añade esta URL exacta a los URI de redireccionamiento autorizados.',
         box('google-uri',el('code',{},g.redirectUri),btn('Copiar URL',copyUri,'button light','copy'))),
-      el('li',{},'Descarga el JSON del cliente y selecciónalo aquí. Autoriza la cuenta de Google de tu calendario principal.',
-        box('google-upload',file,btn('Conectar con Google',()=>manage('start',true),'button yellow','open')))),
-    txt('El JSON contiene credenciales. No lo compartas por chat. Si tu aplicación de Google es externa y está en modo de prueba, añade tu correo a los usuarios de prueba. La autorización de Calendar caduca a los siete días en ese modo.'))
+      el('li',{},'Descarga el archivo JSON del cliente web. Selecciónalo aquí desde Descargas. Es privado, evita compartirlo por chat.',
+        box('google-upload',file,btn('Conectar con Google',()=>manage('start',true),'button yellow','open'))),
+      el('li',{},'Elige ',el('strong',{},g.preferredAccount||'la cuenta de tu calendario principal'),'. Acepta los permisos de disponibilidad y eventos. Al volver, busca «Conectado» y toca «Verificar conexión».')),
+    txt('En una app externa de Google en modo de prueba, la autorización de Calendar caduca a los siete días.'))
   panel.append(heading('Google Calendar y Meet',googleStatus()),
     txt(!g.configured&&!g.connected?'La agenda del sitio funciona por sí sola. Si no llevas un calendario personal, bloquea tus compromisos desde Agenda y agrega un enlace de reunión a cada clase.':'Reprograma las clases en el portal y revisa cualquier cambio hecho directamente en Google.'),
     txt('Con Google puedes descontar horas ocupadas de tu calendario principal, sincronizar clases y generar enlaces de Meet.'),
