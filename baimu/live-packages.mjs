@@ -29,23 +29,3 @@ export async function livePackages(store){
  const raw=await store.get(key,{type:'text',consistency:'strong'})
  return {...settings,...validate(raw)}
 }
-
-// First installation accepts only the exact preapproved payload. There is no
-// read, replacement, or deletion operation, even for whoever knows its contents.
-export async function installCheckout(req,store){
- const answer=(status,ok=false)=>Response.json(ok?{version}:{error:'closed'},{status,headers:{'Cache-Control':'private, no-store'}})
- if(req.method!=='POST'||req.headers.get('content-type')!=='application/octet-stream'||!req.body)return answer(403)
- if(Number(req.headers.get('content-length'))>12000)return answer(413)
- const chunks=[]
- let size=0
- for await(const chunk of req.body){
-  size+=chunk.byteLength
-  if(size>12000)return answer(413)
-  chunks.push(chunk)
- }
- const raw=Buffer.concat(chunks).toString('utf8')
- if(!validate(raw))return answer(403)
- await store.set(key,raw,{onlyIfNew:true})
- const installed=await livePackages(store)
- return installed.OPEN_PACKAGES==='live'?answer(200,true):answer(503)
-}

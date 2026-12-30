@@ -7,7 +7,7 @@ import {createPool} from '../../baimu/migrate.mjs'
 import {privateShelf} from '../../baimu/library.mjs'
 import {edition} from '../../baimu/edition.mjs'
 import {previousFiles} from '../../baimu/previous-edition.mjs'
-import {installCheckout,livePackages} from '../../baimu/live-packages.mjs'
+import {livePackages} from '../../baimu/live-packages.mjs'
 
 let database
 const failure=status=>Response.json({error:status===503?'unavailable':'closed'},{status,headers:{'cache-control':'no-store'}})
@@ -42,9 +42,8 @@ export default async function baimu(req,context){
    if(path==='/baimu/api/library/install')return await env.LIBRARY.install(req)
   }
   if(process.env.BAIMU_STORAGE!=='postgres'){
-   if(url.origin==='https://www.quechino.com'&&/^\/baimu\/api\/(?:stripe|activate-checkout|portal|config|availability|admin|slots|study)$/.test(path)){
+   if(url.origin==='https://www.quechino.com'&&/^\/baimu\/api\/(?:stripe|portal|config|availability|admin|slots|study)$/.test(path)){
     const vault=getStore({name:'baimu-private-checkout-v1',consistency:'strong'})
-    if(path==='/baimu/api/activate-checkout')return await installCheckout(req,vault)
     const live=await livePackages(vault)
     Object.assign(env,live)
     if(process.env.BAIMU_OPEN_PACKAGES==='off')env.OPEN_PACKAGES=''

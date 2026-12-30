@@ -6,11 +6,13 @@ import {accountRequest, accountViews} from './acceso.js'
 const $=s=>document.querySelector(s)
 const app=$('#app'), dialog=$('#modal').parentElement
 const query=new URLSearchParams(location.search)
+// A return from Stripe changes the UI only. Balances always come from the server.
+let checkoutReturn=query.get('paid')==='1'
 const returnLanguage=()=>{
- try{return query.get('paid')==='1'?sessionStorage.getItem('baimuLanguage'):null}catch{return null}
+ try{return checkoutReturn?sessionStorage.getItem('baimuLanguage'):null}catch{return null}
 }
 const language=query.get('lang')||returnLanguage()
-const lang=['es','en','zh'].includes(language)?language:'es'
+const lang=['es','en','zh'].includes(language)?language:checkoutReturn&&query.get('market')==='intl'?'en':'es'
 try{sessionStorage.setItem('baimuLanguage',lang)}catch{}
 const T=(es,en,zh)=>({es,en,zh})[lang]
 const locale=T('es-MX','en-US','zh-CN')
@@ -121,6 +123,7 @@ const reviewLabel=T('Pago en revisión','Payment under review','付款核对中'
 const needsReview=p=>p.status==='pending'&&p.review===true
 const currentOffer=p=>p.total===data.plans?.[p.count]&&p.lessonMinutes===data.lessonMinutes&&p.currency===data.currency
 function resumable(){
+ if(checkoutReturn)return false
  const orders=data?.purchases?.filter(p=>p.status==='pending')??[]
  return orders.length===1&&currentOffer(orders[0])&&!orders[0].review&&data.ready&&data.canBuy!==false&&secureLink(data.pendingUrl,true)
 }
@@ -143,6 +146,7 @@ const pendingView=()=>{
  if(data.purchases?.some(needsReview))return `<div class="pending" role="status"><strong>${reviewLabel}</strong><p>${T('Recibimos tu pago y estamos revisándolo. No vuelvas a pagar.','We received your payment and are reviewing it. Please do not pay again.','我们已收到你的付款，正在核对中。请不要重复付款。')}</p>${action('retry',retryLabel)}</div>`
  const outdated=data.purchases?.some(p=>p.status==='pending'&&!currentOffer(p))
  if(outdated)return `<div class="pending" role="status"><strong>${pendingLabel}</strong><p>${T('La tarifa o la duración cambió. Este enlace anterior ya no está disponible. Si ya pagaste, espera la confirmación antes de volver a comprar.','The price or lesson length changed. The old checkout link is unavailable. If you already paid, wait for confirmation before making another purchase.','价格或课时长度已更改，旧的付款链接已停用。如果已付款，请等待确认，避免重复购买。')}</p>${action('retry',retryLabel)}</div>`
+ if(checkoutReturn)return `<div class="pending" role="status"><strong>${T('Esperando confirmación de Stripe','Waiting for Stripe confirmation','等待 Stripe 确认')}</strong><p>${T('Tu saldo se actualizará automáticamente. Si ya pagaste, no repitas el pago.','Your balance will update automatically. If you already paid, do not pay again.','确认后课时余额会自动更新。如果已经付款，请勿重复支付。')}</p>${action('retry',retryLabel)}</div>`
  return `<div class="pending"><strong>${pendingLabel}</strong><p>${T('Cuando se confirme el pago, verás aquí tu nuevo saldo.','Your balance will update when payment is confirmed.','支付成功后，课时余额将自动更新。')}</p>
  ${resumable()?action('resume',T('Continuar pago','Resume checkout','继续支付'),'btn yellow','','data-online'):action('retry',retryLabel)}</div>`
 }
@@ -342,7 +346,7 @@ function plans(){
  ${countOptions.map(n=>`<label><input name="count" type="radio" required value="${n}" ${n===plan?'checked':''}>
  <span>${lessons(n)}<small>${duration(n)}</small></span><b>${cost(data.plans[n])}<small>${unitLabel(n)}</small></b></label>`).join('')}
  </fieldset>${taxNote()?'<p>'+taxNote()+'</p>':''}${legal()}
- <p>${T('Tienes 35 minutos para iniciar el pago en Stripe. Si se vence el pedido, vuelve a Mis clases. Usa el enlace solo una vez y no lo compartas.','You have 35 minutes to start paying in Stripe. If your order expires, return to My lessons. Use the link only once and keep it private.','请在 35 分钟内通过 Stripe 发起付款。订单过期后，请返回“我的课程”。请勿重复使用或分享付款链接。')}</p>
+ <p>${T('Tienes 35 minutos para que Stripe confirme el pago o lo marque en proceso. Los pagos tardíos pasan a revisión. No compartas ni reutilices el enlace.','Stripe must confirm your payment or mark it as processing within 35 minutes. Late payments go to review. Do not share or reuse the link.','请确保 Stripe 在 35 分钟内确认付款或将其标记为处理中。逾期付款将转入人工核对。请勿分享或重复使用付款链接。')}</p>
  <label class="check"><input type="checkbox" required name="accept">${T('Acepto el importe y las condiciones de compra.','I accept the amount and purchase terms.','我已确认金额并同意购买条款。')}</label>
  <p id="modalError" role="alert" hidden></p><button class="btn yellow" type="submit" data-online></button></form>`)
  updateTotal()
@@ -421,6 +425,13 @@ async function reload(force=false){
    const reset=!data||!!data.student!==!!snapshot.student||data.student?.email!==snapshot.student?.email||data.student?.subject!==snapshot.student?.subject||data.signedIn!==snapshot.signedIn||data.authMode!==snapshot.authMode||!!snapshot.student&&data.market!==snapshot.market
    const previous=data
    data=snapshot
+   if(checkoutReturn&&data.student&&!pending()){
+    checkoutReturn=false
+    const url=new URL(location.href)
+    url.searchParams.delete('paid')
+    url.searchParams.set('lang',lang)
+    history.replaceState(null,'',url.pathname+url.search+url.hash)
+   }
    if(data.student){selectedSubject=preferred();selectedMarket=market()}
    if(!data.lessonMinutes)data.lessonMinutes=60
    if(data.student?.paused)data.ready=false

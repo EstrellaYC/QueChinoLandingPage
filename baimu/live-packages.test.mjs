@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {livePackages,installCheckout} from './live-packages.mjs'
+import {livePackages,version} from './live-packages.mjs'
 import {blobApp} from './blob-store.mjs'
 import {tariffs} from './tariffs.mjs'
 
@@ -11,15 +11,12 @@ const publicConfig=async env=>{
  assert.equal(res.status,200)
  return res.json()
 }
-test('El catálogo o una instalación alterados nunca pueden abrir ventas ni sustituir la oferta de producción',async()=>{
- let writes=0
- const vault={async get(){return 'invalid'},async set(){writes++}}
- for(const method of ['GET','POST']){
-  const req=new Request(base+'/baimu/api/activate-checkout',{method,headers:{'content-type':'application/octet-stream'},
-   body:method==='GET'?undefined:'{"secret":"whsec_untrusted","links":{}}'})
-  assert.equal((await installCheckout(req,vault)).status,403)
- }
- assert.equal(writes,0)
+test('El catálogo privado se lee sin escrituras y las ventas permanecen cerradas si se alteró',async()=>{
+ const vault={async get(key,options){
+  assert.equal(key,'checkout/'+version)
+  assert.deepEqual(options,{type:'text',consistency:'strong'})
+  return '{"secret":"whsec_untrusted","links":{}}'
+ }}
  const inactive=await publicConfig(await livePackages(vault))
  assert.equal(inactive.ready,false)
  assert.equal(inactive.salesStatus,'pending_payments')
