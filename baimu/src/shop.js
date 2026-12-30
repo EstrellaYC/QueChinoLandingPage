@@ -78,18 +78,22 @@ async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAdd
   return record
  }
  if(payment){
-  const e=payment
+  let e=payment
   const p=e.adjustment?all('pack').find(r=>r.paymentIntent===e.paymentIntent):findRecord(e.reference,'pack')
   const ownLink=e.linkId&&Object.values(pay.links).some(l=>l.id===e.linkId)
   function review(reason){
    if(!e.paid&&!e.adjustment)return
    const id='review_'+ledgerMode+'_'+reason+'_'+e.paymentIntent+(e.adjustment?'_'+e.amount:'')
    if(findRecord(id,'paymentReview'))return
-   const hold=!!(p&&e.paid&&p.status!=='paid'&&['amount','mismatch'].includes(reason)&&!p.holdId)
+   const late=reason==='late_uncredited'
+   // A second attempt must not replace another session already awaiting settlement.
+   const hold=!!(p&&e.paid&&!p.holdId&&p.status!=='paid'&&p.status!=='refunded'&&
+    (late?!(p.status==='processing'&&p.processingAt):['amount','mismatch'].includes(reason)))
    if(hold){
     p.status='processing';p.holdId=id;delete p.url;save(p)
    }
-   save({id,kind:'paymentReview',packId:p?.id,hold,created:Date.now(),reason,studentId:p?.studentId,amount:e.amount,currency:e.currency,paymentIntent:e.paymentIntent})
+   save({id,kind:'paymentReview',packId:p?.id,hold,created:Date.now(),reason,studentId:p?.studentId,amount:e.amount,currency:e.currency,paymentIntent:e.paymentIntent,
+    ...(late&&hold?{confirmation:{sessionId:e.sessionId,eventId:e.eventId,tax:e.tax||0}}:{})})
   }
   if(e.adjustment){
    if(p||all('paymentReview').some(r=>r.paymentIntent===e.paymentIntent))review(e.adjustment)
@@ -102,7 +106,6 @@ async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAdd
   }
   if(p.status==='paid'&&p.session===e.sessionId&&p.paymentIntent===e.paymentIntent)return
   if(p.refundedPayment===e.paymentIntent)return
-  if(p.holdId&&!e.paid)return
   const basePrice=p.subtotal??p.total
   const amountOK=p.taxMode==='exclusive'?
     e.subtotal===basePrice&&Number.isSafeInteger(e.tax)&&e.tax>=0&&e.amount===basePrice+e.tax:
@@ -114,7 +117,34 @@ async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAdd
    if(e.paid&&e.sessionId!==p.session&&e.paymentIntent!==p.paymentIntent)review('duplicate')
    return
   }
-  if(e.paid&&p.linkId&&p.status!=='processing'&&(e.eventAt||Date.now())>p.until)review('late')
+  if(p.linkId){
+   // Stripe timestamps are expressed in whole seconds. A delayed delivery alone
+   // is harmless, but the reusable URL can also produce a brand new session.
+   const at=e.eventAt??Date.now()
+   const inWindow=time=>Number.isSafeInteger(time)&&time>=Math.floor(p.created/1000)*1000&&time<=p.until
+   const settling=p.status==='processing'&&!p.holdId&&inWindow(p.processingAt)&&
+    p.session===e.sessionId&&(!p.processingIntent||p.processingIntent===e.paymentIntent)
+   if(e.paid&&!inWindow(at)&&!settling)return review('late_uncredited')
+   if(e.status==='processing'){
+    if(!inWindow(at)||['failed','expired','refunded'].includes(p.status))return
+    if(p.holdId){
+     // Delivery can be reversed. Only an exact, verified match can reconcile
+     // a previously received success, never another attempt on the same link.
+     const held=findRecord(p.holdId,'paymentReview')
+     if(held?.reason!=='late_uncredited'||!held.hold||held.resolvedAt||
+       held.confirmation?.sessionId!==e.sessionId||held.paymentIntent!==e.paymentIntent||
+       held.confirmation.tax!==(e.tax||0)||all('paymentReview').some(r=>r.paymentIntent===e.paymentIntent&&
+        ['refunded','dispute'].includes(r.reason)))return
+     e={...e,status:'paid',paid:true,eventId:held.confirmation.eventId}
+    }else{
+     if(p.processingAt)return
+     p.processingAt=at
+     p.processingIntent=e.paymentIntent
+    }
+   }
+  }
+  if(p.holdId&&!e.paid)return
+  if(p.status==='refunded')return review('duplicate')
   if(!e.paid&&p.session&&p.session!==e.sessionId)return
   if(!e.paid&&['failed','expired'].includes(p.status))return
   p.status=e.status;p.session=e.sessionId;p.lastEvent=e.eventId

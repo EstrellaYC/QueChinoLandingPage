@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {blobApp} from './blob-store.mjs'
-import {createHash} from 'node:crypto'
+import {createHash,createHmac} from 'node:crypto'
+import {tariffs} from './tariffs.mjs'
 
 const origin='https://www.quechino.com'
 const env={BAIMU_ORIGIN:origin,PAYMENT_MODE:'live',OPEN_PACKAGES:'live',STRIPE_WEBHOOK_SECRET:'whsec_test',STRIPE_RESTRICTED_KEY:'rk_live_test',GOOGLE_CLIENT_ID:'sample',GOOGLE_CLIENT_SECRET:'sample'}
@@ -74,7 +75,7 @@ test('Blobs · altas simultáneas conservan ambas cuentas y los perfiles quedan 
  assert.equal(info.canBuy,false)
  assert.equal((await send(store,'admin',null,ada)).status,403)
  assert.equal((await send(store,'google/start',{},ada)).status,503)
- assert.equal((await send(store,'stripe',{})).status,503)
+ assert.equal((await send(store,'stripe',{})).status,400)
  assert.equal(store.attempts,saved)
  assert.equal((await send(store,'account',{action:'signout'},ada)).status,200)
  assert.equal((await portal(store,ada)).signedIn,false)
@@ -204,4 +205,139 @@ test('Biblioteca · pausar un perfil bloquea de inmediato la lectura y el progre
  assert.equal((await mark(ada,account,'1-7')).status,403)
  assert.equal((await pause(false)).status,200)
  assert.deepEqual((await catalog(ada)).done,['1-5'])
+})
+
+// All identities, links, orders, signatures and balances below are local fixtures.
+function postEvent(store,object,{event='checkout.session.completed',secret=env.STRIPE_WEBHOOK_SECRET,
+ mode=true,age=0,suffix='',options=env}={}){
+ const stamp=Math.floor(Date.now()/1000)-age
+ const body=JSON.stringify({object:'event',type:event,id:'evt_example',livemode:mode,
+  created:stamp,data:{object}},null,2)+'\n'
+ const signed=createHmac('sha256',secret).update(stamp+'.'+body).digest('hex')
+ const req=new Request(origin+'/baimu/api/stripe',{method:'POST',body:body+suffix,
+  headers:{'content-type':'application/json','stripe-signature':'t='+stamp+',v1='+signed}})
+ return blobApp(req,options,{},store)
+}
+
+async function paymentFixture(t){
+ const {store,signup,catalog,mark}=libraryFixture(t)
+ const network=t.mock.method(globalThis,'fetch',async()=>{throw Error('No external calls during replay')})
+ t.after(()=>assert.equal(network.mock.callCount(),0))
+ const teacher=await signup('owner'),ada=await signup('ada'),leo=await signup('leo')
+ const {accountRef}=await (await send(store,'portal?admin=1',null,teacher)).json()
+ env.BAIMU_OWNER_DIGEST=createHash('sha256').update(accountRef).digest('hex')
+ for(const [session,name] of [[ada,'Ada'],[leo,'Leo']]){
+  assert.equal((await send(store,'portal',profile(name),session)).status,200)
+ }
+ const {account}=await catalog(ada)
+ assert.equal((await mark(ada,account,'1-1')).status,200)
+ assert.equal((await portal(store,ada)).canBuy,false)
+ const links={}
+ for(const m of ['mx','intl'])for(const n of [1,4,8,12]){
+  links[m+'_'+n]={id:'plink_'+m+n,url:'https://buy.stripe.com/example'+m+n,
+   total:tariffs[m].plans[n],taxMode:'inclusive',currency:tariffs[m].currency}
+ }
+ env.STRIPE_LINKS_JSON=JSON.stringify(links)
+ env.STRIPE_ACCOUNT_LABEL='Quechino fixture'
+ t.after(()=>{delete env.STRIPE_LINKS_JSON;delete env.STRIPE_ACCOUNT_LABEL})
+ const admin=async()=>(await send(store,'admin',null,teacher)).json()
+ const {settings,policyDraft,stripeAccount}=await admin()
+ assert.equal(stripeAccount,env.STRIPE_ACCOUNT_LABEL)
+ const activate={action:'settings',settings:{...settings,salesOpen:true,policy:policyDraft}}
+ assert.equal((await send(store,'admin',activate,ada)).status,403)
+ assert.equal((await send(store,'admin',activate,teacher)).status,200)
+ const view=await portal(store,ada)
+ assert.equal(view.canBuy,true)
+ assert.equal(view.taxMode,'inclusive')
+ assert.equal(view.plans[12],499900)
+ const data={action:'buy',subject:'zh',market:'mx',lang:'es',accept:true,count:12,amount:499900,
+  unitPrice:60000,lessonMinutes:60,policyVersion:view.policyVersion,taxMode:'inclusive'}
+ const buy=async()=>{
+  const response=await send(store,'portal',data,ada)
+  assert.equal(response.status,200)
+  return (await response.json()).url
+ }
+ const sale=url=>({
+  object:'checkout.session',id:'cs_live_example',mode:'payment',livemode:true,payment_link:links.mx_12.id,
+  status:'complete',payment_status:'paid',payment_intent:'pi_example',currency:'mxn',
+  client_reference_id:new URL(url).searchParams.get('client_reference_id'),
+  amount_total:499900,amount_subtotal:499900,total_details:{amount_tax:68952,amount_discount:0,amount_shipping:0},
+  automatic_tax:{enabled:true,status:'complete'},metadata:{description:'课 · Baímù'}
+ })
+ return {store,ada,leo,account,catalog,admin,buy,data,sale}
+}
+
+test('Blobs · sin modo y firma configurados no se habilita el webhook, y no se aceptan cuerpos alterados',async()=>{
+ const store=fakeStore()
+ for(const options of [{...env,PAYMENT_MODE:undefined},{...env,STRIPE_WEBHOOK_SECRET:undefined}]){
+  assert.equal((await postEvent(store,{},{options})).status,503)
+ }
+ assert.equal((await send(store,'stripe')).status,405)
+ assert.equal((await send(store,'stripe',{})).status,400)
+ for(const options of [{secret:'whsec_other'},{age:900},{suffix:' '},{mode:false}]){
+  assert.equal((await postEvent(store,{},options)).status,400)
+ }
+ assert.equal((await postEvent(store,{payload:'x'.repeat(1048576)})).status,413)
+ assert.equal(store.attempts,0)
+})
+
+test('Blobs · dos compras concurrentes y entregas repetidas acreditan una sola vez sin cambiar de perfil',async t=>{
+ const {store,ada,leo,account,catalog,buy,data,sale,admin}=await paymentFixture(t)
+ assert.equal((await send(store,'portal',data)).status,401)
+ assert.equal((await send(store,'portal',{...data,amount:480000},ada)).status,409)
+ const [first,second]=await Promise.all([buy(),buy()])
+ assert.equal(first,second)
+ assert.match(first,/^https:\/\/buy\.stripe\.com\/examplemx12\?client_reference_id=[0-9a-f]{48}$/)
+ const session=sale(first)
+ const before=await portal(store,ada)
+ assert.equal(before.student.balance,0)
+ assert.equal(before.pendingUrl,first)
+ const original=store.set.bind(store)
+ let conflict=true
+ store.set=async(...args)=>{
+  if(conflict){conflict=false;return {modified:false}}
+  return original(...args)
+ }
+ const results=await Promise.all([postEvent(store,session),postEvent(store,session),postEvent(store,session)])
+ assert.deepEqual(results.map(r=>r.status),[200,200,200])
+ assert.equal(conflict,false)
+ const credited=await portal(store,ada)
+ assert.equal(credited.student.balance,12)
+ assert.equal(credited.pendingUrl,undefined)
+ assert.equal(credited.purchases.length,1)
+ assert.equal(credited.purchases[0].total,499900)
+ assert.equal((await portal(store,leo)).student.balance,0)
+ assert.equal((await catalog(ada)).account,account)
+ assert.deepEqual((await catalog(ada)).done,['1-1'])
+ assert.equal((await postEvent(store,{...session,id:'cs_live_again',payment_intent:'pi_again'})).status,200)
+ assert.equal((await portal(store,ada)).student.balance,12)
+ assert.deepEqual((await admin()).paymentReviews.map(x=>x.reason),['duplicate'])
+})
+
+test('Blobs · un pago diferido acredita al confirmarse incluso si las ventas ya están cerradas',async t=>{
+ const {store,ada,buy,sale}=await paymentFixture(t)
+ const session=sale(await buy())
+ assert.equal((await postEvent(store,{...session,payment_status:'unpaid'})).status,200)
+ const pending=await portal(store,ada)
+ assert.equal(pending.student.balance,0)
+ assert.equal(pending.pendingUrl,undefined)
+ const options={...env,OPEN_PACKAGES:undefined}
+ assert.equal((await postEvent(store,session,{event:'checkout.session.async_payment_succeeded',options})).status,200)
+ assert.equal((await portal(store,ada)).student.balance,12)
+})
+
+test('Blobs · el webhook no confirma una escritura perdida y los cobros erróneos no suman saldo',async t=>{
+ const {store,ada,buy,sale}=await paymentFixture(t)
+ const session=sale(await buy())
+ const original=store.set
+ store.set=async()=>{throw Error('offline')}
+ assert.equal((await postEvent(store,session)).status,503)
+ assert.equal((await portal(store,ada)).student.balance,0)
+ store.set=original
+ assert.equal((await postEvent(store,{...session,amount_total:499901})).status,200)
+ const checked=await portal(store,ada)
+ assert.equal(checked.student.balance,0)
+ assert.equal(checked.purchases[0].review,true)
+ assert.equal((await postEvent(store,session)).status,200)
+ assert.equal((await portal(store,ada)).student.balance,12)
 })

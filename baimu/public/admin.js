@@ -263,6 +263,7 @@ function paymentAlerts(){
     amount:['Importe o moneda diferente','Compara el pago con la tarifa del paquete. No se añadieron clases.'],
     duplicate:['Posible cobro duplicado','Comprueba si hubo dos cargos y si corresponde devolver uno. El saldo se acreditó una sola vez.'],
     late:['Pago tardío acreditado','Las clases ya están en el saldo. Comprueba que el alumno no haya comprado otro paquete por error.'],
+    late_uncredited:['Pago fuera de plazo','El pedido venció antes de confirmar el pago. No se añadieron clases. Comprueba el cargo y el reembolso en Stripe.'],
     refunded:['Reembolso en Stripe','Revisa el saldo y las reservas. Si hace falta, pausa la cuenta mientras ajustas las clases.'],
     dispute:['Pago en disputa','Consulta el plazo de respuesta en Stripe. Revisa el saldo y pausa la cuenta si corresponde.'],
     mismatch:['El pago y el pedido no coinciden','Verifica la sesión y el pedido en Stripe. No se añadieron clases.']

@@ -40,15 +40,40 @@ function adapter(db){
 }
 const changes=db=>db.exec('SELECT total_changes()')[0].values[0][0]
 
-// Call with a site-scoped store using strong consistency. Only local operations
-// are eligible for replay. This enrollment mode never contacts OAuth, Stripe,
-// Calendar or Meet. A committed PostgreSQL migration is required before sales.
+// Never reserialize Stripe's signed payload. Read at most the same 1 MiB as
+// verifyPayment and give each compare-and-swap attempt a fresh request body.
+async function webhookBytes(req){
+ const limit=1048576
+ if(Number(req.headers.get('content-length'))>limit)return null
+ const chunks=[]
+ let size=0
+ for await(const chunk of req.body){
+  size+=chunk.byteLength
+  if(size>limit)return null
+  chunks.push(chunk)
+ }
+ return Buffer.concat(chunks,size)
+}
+
+// A strong, site-scoped store serializes local changes. Building Payment Link
+// URLs and verifying signatures are local. Never forward Stripe API keys,
+// OAuth or Calendar credentials into the retry loop.
 export async function blobApp(req,env,execution,store){
  try{
   const url=new URL(req.url)
   if(url.origin!==env.BAIMU_ORIGIN||!/^\/baimu(?:\/|$)/.test(url.pathname))return new Response(null,{status:403})
-  if(/^\/baimu\/api\/(?:stripe|google)(?:\/|$)/.test(url.pathname))return unavailable()
-  if(Number(req.headers.get('content-length'))>86000)return new Response(null,{status:413})
+  const webhook=url.pathname==='/baimu/api/stripe'
+  let payloadBytes
+  if(webhook){
+   if(!['live','test'].includes(env.PAYMENT_MODE)||!/^whsec_\S+$/.test(env.STRIPE_WEBHOOK_SECRET||''))return unavailable()
+   if(req.method!=='POST')return new Response(null,{status:405,headers:{Allow:'POST'}})
+   if(!req.body||!req.headers.get('stripe-signature'))return new Response(null,{status:400})
+   payloadBytes=await webhookBytes(req)
+   if(!payloadBytes)return new Response(null,{status:413})
+  }else{
+   if(/^\/baimu\/api\/(?:stripe|google)(?:\/|$)/.test(url.pathname))return unavailable()
+   if(Number(req.headers.get('content-length'))>86000)return new Response(null,{status:413})
+  }
   const SQL=await (engine??=initSqlJs())
   for(let attempt=0;attempt<3;attempt++){
    const prior=await store.getWithMetadata(key,{type:'arrayBuffer'})
@@ -60,9 +85,13 @@ export async function blobApp(req,env,execution,store){
      db.run("INSERT INTO version_lock(id,revision,ticket) VALUES(1,0,'-') ON CONFLICT(id) DO NOTHING")
     }
     const baseline=changes(db)
-    const result=await app(req.clone(),{
+    const input=webhook?new Request(req.url,{method:'POST',headers:req.headers,body:payloadBytes,signal:req.signal}):req.clone()
+    const result=await app(input,{
      DB:adapter(db),BAIMU_ORIGIN:env.BAIMU_ORIGIN,BAIMU_ADMIN_ID:env.BAIMU_ADMIN_ID,
-     ASSETS:env.ASSETS,LIBRARY:env.LIBRARY,BAIMU_OWNER_DIGEST:env.BAIMU_OWNER_DIGEST,CLASS_TAX_MODE:'inclusive'
+     ASSETS:env.ASSETS,LIBRARY:env.LIBRARY,BAIMU_OWNER_DIGEST:env.BAIMU_OWNER_DIGEST,CLASS_TAX_MODE:'inclusive',
+     PAYMENT_MODE:env.PAYMENT_MODE,OPEN_PACKAGES:env.OPEN_PACKAGES,
+     STRIPE_WEBHOOK_SECRET:env.STRIPE_WEBHOOK_SECRET,STRIPE_ACCOUNT_LABEL:env.STRIPE_ACCOUNT_LABEL,
+     STRIPE_LINKS_JSON:env.STRIPE_LINKS_JSON,TEACHING_SCHEDULE:env.TEACHING_SCHEDULE,INITIAL_CLASS_OFFER:env.INITIAL_CLASS_OFFER
     },{ip:execution?.ip})
     // Failed login attempts must persist their rate limits. Never commit
     // partial account state after an internal error or expose unsaved cookies.

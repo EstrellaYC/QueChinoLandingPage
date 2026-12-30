@@ -342,6 +342,7 @@ function plans(){
  ${countOptions.map(n=>`<label><input name="count" type="radio" required value="${n}" ${n===plan?'checked':''}>
  <span>${lessons(n)}<small>${duration(n)}</small></span><b>${cost(data.plans[n])}<small>${unitLabel(n)}</small></b></label>`).join('')}
  </fieldset>${taxNote()?'<p>'+taxNote()+'</p>':''}${legal()}
+ <p>${T('Tienes 35 minutos para iniciar el pago en Stripe. Si se vence el pedido, vuelve a Mis clases. Usa el enlace solo una vez y no lo compartas.','You have 35 minutes to start paying in Stripe. If your order expires, return to My lessons. Use the link only once and keep it private.','请在 35 分钟内通过 Stripe 发起付款。订单过期后，请返回“我的课程”。请勿重复使用或分享付款链接。')}</p>
  <label class="check"><input type="checkbox" required name="accept">${T('Acepto el importe y las condiciones de compra.','I accept the amount and purchase terms.','我已确认金额并同意购买条款。')}</label>
  <p id="modalError" role="alert" hidden></p><button class="btn yellow" type="submit" data-online></button></form>`)
  updateTotal()
