@@ -52,11 +52,11 @@ export function accountViews({T,esc,legal,action}){
  const send=T('Enviar código','Send code','发送验证码')
  const recoverInfo=T('Si ya verificaste tu correo, te llegará un código para cambiar la contraseña. Si aún no lo verificaste, usa el código de recuperación que guardaste.','If your email is verified, you’ll get a code to reset your password. Otherwise, use the recovery code you saved.','已验证邮箱的用户可以接收密码重置验证码。尚未验证邮箱的用户请使用原来的恢复码。')
  const otpNote=T('El código de baimu@quechino.com dura 10 minutos. Revisa también tu carpeta de spam.','The code from baimu@quechino.com is valid for 10 minutes. Check your spam folder too.','baimu@quechino.com 发来的验证码 10 分钟内有效。也请查看垃圾邮件。')
- function view(mode,providers,previousEmail='',emailCodes=false,challenge=null){
+ function view(mode,providers,previousEmail='',emailCodes=false,challenge=null,{teacher=false}={}){
   const creating=mode==='signup',reset=mode==='recover'||mode==='legacy',verify=mode==='verify'
   const byEmail=emailCodes===true&&(creating||mode==='recover'||verify)
   const sent=byEmail&&challenge?.purpose===mode
-  const tabs=verify?'':reset?`<h2 class="reset-heading">${T('Recupera tu cuenta','Recover your account','找回账号')}</h2><p>${byEmail?recoverInfo:T('Escribe tu correo y el código que guardaste al crear tu cuenta o al cambiar tu contraseña.','Enter your email and the code you saved when you signed up or last reset your password.','请输入邮箱和注册时或上次重置密码后保存的恢复码。')}</p>`:
+  const tabs=verify||(teacher&&!reset)?'':reset?`<h2 class="reset-heading">${T('Recupera tu cuenta','Recover your account','找回账号')}</h2><p>${byEmail?recoverInfo:T('Escribe tu correo y el código que guardaste al crear tu cuenta o al cambiar tu contraseña.','Enter your email and the code you saved when you signed up or last reset your password.','请输入邮箱和注册时或上次重置密码后保存的恢复码。')}</p>`:
    `<div class="account-switch" role="group" aria-label="${T('Acceso a tu cuenta','Account access','账号登录与注册')}">${['signin','signup'].map(k=>action(k,labels[k],'account-tab','',`aria-pressed="${mode===k}"`)).join('')}</div>`
   const socialNames={google:'Google',facebook:'Facebook',wechat:T('WeChat','WeChat','微信')}
   const enabled=reset||verify||sent||!Array.isArray(providers)?[]:Object.keys(socialNames).filter(key=>providers.includes(key))

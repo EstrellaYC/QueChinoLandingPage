@@ -121,8 +121,14 @@ export default {
    }
    const googlePath=path.startsWith('/api/google/')
    if(isStudio||path==='/api/admin'||googlePath){
-    if(isStudio&&!actor)return Response.redirect(base+'/alumno.html?admin=1',302)
-    if(!identity?.admin)return closed()
+    // A browser may already be signed in as a learner. Keep that session
+    // until they choose to switch accounts. API calls never follow a login page.
+    if(!actor||!identity?.admin){
+     if(isStudio&&(req.method==='GET'||req.method==='HEAD')){
+      return new Response(null,{status:302,headers:{...common,Location:base+'/alumno.html?admin=1'}})
+     }
+     return closed()
+    }
    }
    if(!['POST','GET','HEAD'].includes(req.method))return closed(405)
    if(!path.startsWith('/api/')){

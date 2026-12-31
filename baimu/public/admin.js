@@ -126,7 +126,7 @@ async function api(path,body) {
     result=await res.json()
   } catch { throw Error(errors.network) }
   if(!res.ok || result.error) {
-    if(res.status===401 && path!=='login') login()
+    if(res.status===401 && path!=='login'||res.status===403&&!body&&['admin','slots'].includes(path)) login()
     throw Error(res.status===429 ? errors.rate : path==='login' ? errors.auth : res.status===401 ? 'Inicia sesión para continuar.' : errors[result.error]||'No se pudo completar la operación.')
   }
   return result
@@ -146,7 +146,12 @@ function modal(label, ...nodes) {
   sheet.showModal()
   sheet.scrollTop=0
 }
-function login(){app.replaceChildren(box('loading',txt('Inicia sesión con tu cuenta de administrador.'),el('a',{href:'/alumno.html?admin=1',target:'_top'},'Entrar')))}
+function login(){
+  db=null;times=[]
+  clearTimeout(expiryTimer)
+  dismiss()
+  app.replaceChildren(box('loading access',txt('Entra con tu cuenta docente para ver el panel.'),el('a',{class:'button yellow',href:'/alumno.html?admin=1',target:'_top'},'Iniciar sesión')))
+}
 let expiryTimer
 function watchInvitations(){
   clearTimeout(expiryTimer)

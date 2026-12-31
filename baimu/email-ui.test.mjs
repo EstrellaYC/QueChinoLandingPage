@@ -11,6 +11,15 @@ const email='sample@example.test'
 const code=(purpose='signup')=>emailChallenge({email,purpose},{expiresIn:600,retryAfter:60},0)
 
 for(const [i,language] of ['es','en','zh'].entries()){
+ test('Panel docente · '+language+' · conserva el acceso y la recuperación sin ofrecer otro registro',()=>{
+  const {view}=account(i)
+  const form=view('signin',[],email,true,null,{teacher:true})
+  assert.match(form,/autocomplete="current-password"/)
+  assert.match(form,/data-do="recover"/)
+  assert.doesNotMatch(form,/data-do="signup"/)
+  assert.match(view('recover',[],email,true,null,{teacher:true}),/data-do="signin"/)
+  assert.match(view('signin',[],email,true),/data-do="signup"/)
+ })
  test('Código de correo · '+language+' · contraseña habitual y alta verificada en dos pasos',()=>{
   const {view}=account(i)
   const signin=view('signin',[],email,true)

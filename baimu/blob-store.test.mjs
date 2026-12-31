@@ -34,6 +34,39 @@ const profile=name=>({action:'register',subject:'zh',name,market:'mx',lang:'es',
 const cookie=res=>res.headers.get('set-cookie').split(';')[0]
 const portal=async(store,id)=>(await send(store,'portal',null,id)).json()
 
+test('Administración · una sesión de alumno abre el acceso docente sin exponer el panel ni su API',async()=>{
+ const store=fakeStore()
+ const teacher=cookie(await send(store,'account',student('teacher')))
+ const learner=cookie(await send(store,'account',student('learner')))
+ const {accountRef}=await (await send(store,'portal?admin=1',null,teacher)).json()
+ const settings={...env,BAIMU_OWNER_DIGEST:createHash('sha256').update(accountRef).digest('hex')}
+ const visit=(path,cookie,method='GET')=>blobApp(new Request(origin+'/baimu/'+path,{method,headers:{cookie}}),settings,{ip:'192.0.2.1'},store)
+ for(const path of ['admin','admin.html','admin/']){
+  for(const session of [learner,'']){
+   const response=await visit(path,session)
+   assert.equal(response.status,302,path)
+   assert.match(response.headers.get('cache-control'),/no-store/)
+   const target=new URL(response.headers.get('location'),origin)
+   assert.equal(target.origin,origin)
+   assert.equal(target.pathname,'/baimu/alumno.html')
+   assert.equal(target.searchParams.get('admin'),'1')
+  }
+  const panel=await visit(path,teacher)
+  assert.equal(panel.status,200)
+  assert.match(panel.headers.get('content-type'),/^text\/html/)
+  assert.match(await panel.text(),/\/baimu\/admin\.js/)
+ }
+ for(const session of [learner,'']){
+  assert.equal((await visit('admin',session,'HEAD')).status,302)
+  assert.equal((await visit('admin',session,'POST')).status,403)
+  const api=await visit('api/admin',session)
+  assert.equal(api.status,403)
+  assert.equal(api.headers.get('location'),null)
+  assert.deepEqual(await api.json(),{error:'closed'})
+ }
+ assert.equal((await portal(store,learner)).signedIn,true)
+})
+
 test('La referencia de la cuenta solo identifica al titular y no funciona como credencial',async t=>{
  const store=fakeStore()
  const path='portal?admin=1'

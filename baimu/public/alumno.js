@@ -86,7 +86,7 @@ const account=accountViews({T,esc,legal,action})
 let challenge=null,codeTimer
 const codesEnabled=()=>data?.emailCodes===true
 const mayVerify=()=>codesEnabled()&&data.signedIn&&data.emailVerificationPending===true
-const authView=email=>account.view(accessMode,data.providers,email,codesEnabled(),challenge)
+const authView=email=>account.view(accessMode,data.providers,email,codesEnabled(),challenge,{teacher:panelEntry})
 const verifyEmailLabel=T('Verificar mi correo','Verify my email','验证我的邮箱')
 const verificationLink=()=>mayVerify()?action('verifyEmail',verifyEmailLabel,'plain verify-email','','data-online'):''
 function clearChallenge(){
@@ -189,7 +189,7 @@ function header(){
  swap('#tools',`${data.isOwner?'<a href="/admin">Panel</a>':''}<a href="${studyLink()}" aria-label="${room}">${icon('book',19)}${room}</a>
  <label class="languages">${icon('globe',18)}
  <select id="lang" aria-label="${text}">${['es','en','zh'].map(k=>`<option value="${k}" ${k===lang?'selected':''}>${k==='zh'?'中文':k.toUpperCase()}</option>`).join('')}</select>${icon('down',15)}</label>
- ${data.student?action('logout',T('Cambiar perfil','Switch profile','切换档案')):''}`)
+ ${data.student&&!panelEntry?action('logout',T('Cambiar perfil','Switch profile','切换档案')):''}`)
  const notice=$('#notice')
  notice.hidden=!test()
  notice.textContent=test()?T('Prueba privada · Usa datos ficticios. Los pagos son simulados.','Private preview · Use fictional details. Payments are simulated.','内部测试 · 请使用虚拟信息。所有付款均为模拟。'):''
@@ -214,14 +214,19 @@ function profileForm(){
 function panelAccess(email){
  const title=T('Panel docente','Teacher dashboard','教师后台')
  const ownerNote=T('Entra con la cuenta de Báimù que tiene acceso docente. Si ya tienes el panel abierto en otro dispositivo, consulta tu correo en Ajustes → Cuenta docente.','Sign in with your Báimù teacher account. If you have the dashboard open on another device, check your email under Ajustes → Cuenta docente.','请使用有教师权限的 Báimù 账号登录。如果你已在其他设备上登录后台，可在「Ajustes → Cuenta docente」查看登录邮箱。')
- const refNote=T('Esta cuenta aún no tiene acceso al panel. Para identificarla durante la configuración, copia únicamente la referencia que empieza por QC-.','This account does not yet have dashboard access. To identify it during setup, copy only the reference starting with QC-.','此账号还没有后台权限。设置时只需复制以 QC- 开头的账号编号。')
+ const refNote=T('Esta cuenta no tiene acceso al panel. Para entrar como profe, cierra esta sesión e inicia con tu cuenta docente.','This account has no dashboard access. Sign out and use your teacher account to continue.','此账号没有后台权限。请退出当前账号，再用教师账号登录。')
  const detail=data.signedIn?`<div class="recovery-save">
  <p id="panel-session" hidden></p>
- <p>${refNote}</p><code class="account-ref" dir="ltr">${esc(data.accountRef)}</code>
- ${action('copyRef',T('Copiar referencia','Copy reference','复制账号编号'),'btn yellow')}
+ <p>${refNote}</p>
+ <p id="formError" role="alert" hidden></p>
+ ${action('signout',T('Cambiar de cuenta','Switch accounts','切换账号'),'btn yellow','','data-online')}
+ ${data.accountRef?`<details class="panel-ref"><summary>${T('Ver referencia de esta cuenta','Show account reference','查看当前账号编号')}</summary>
+ <code class="account-ref" dir="ltr">${esc(data.accountRef)}</code>
+ ${action('copyRef',T('Copiar referencia','Copy reference','复制账号编号'),'btn ghost')}
  <p id="ref-status" role="status"></p>
  <p>${T('La referencia no da acceso por sí sola. Nunca compartas tu contraseña ni tu código de recuperación.','The reference alone cannot grant access. Keep your password and recovery code private.','仅凭此编号无法获得权限。请勿分享密码或恢复码。')}</p>
- ${verificationLink()}${logoutLink()}</div>`:`<p>${ownerNote}</p>${authView(email)}`
+ </details>`:''}
+ ${verificationLink()}</div>`:`<p>${ownerNote}</p>${authView(email)}`
  app.innerHTML=`<section id="welcome"><div class="wrap entrance"><div class="paper signin">
  <div class="kicker">Báimù · 白暮</div><h1>${title}</h1>
  ${detail}
@@ -606,7 +611,7 @@ document.addEventListener('click',async ev=>{
    accessMode=b.dataset.do
    access()
    setLocks()
-   if(accessMode==='recover'||accessMode==='legacy')$('#account [name=email]').focus()
+   if(panelEntry||accessMode==='recover'||accessMode==='legacy')$('#account [name=email]')?.focus()
    else $('.account-tab[aria-pressed=true]').focus({preventScroll:true})
    break
   case 'password':account.reveal();break

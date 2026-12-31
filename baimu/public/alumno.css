@@ -289,6 +289,11 @@ dialog::backdrop{background:#11110ebe;backdrop-filter:blur(5px)}
 .recovery-save{gap:14px}
 .recovery-save h2{margin:0}
 .recovery-save h2:focus{outline:0}
+#panel-session{overflow-wrap:anywhere;font-weight:650}
+.panel-ref{min-width:0;font-size:.92rem}
+.panel-ref summary{cursor:pointer;padding-block:10px}
+.panel-ref .account-ref{display:block;margin-bottom:10px}
+.panel-ref .btn{width:100%}
 #recovery-value,.account-ref{background:var(--ink);padding:18px;color:var(--jade);font-weight:600;letter-spacing:.025em;user-select:all;word-break:break-all;border-radius:8px;font-size:1.05rem}
 #code-status{color:#105844}
 #code-status:empty{display:none}
