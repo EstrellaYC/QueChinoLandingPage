@@ -1,27 +1,27 @@
 {
   "instagram": {
-    "asOf": "2026-12-30",
-    "followers": 76665,
-    "posts": 936
+    "asOf": "2026-12-31",
+    "followers": 76828,
+    "posts": 940
   },
   "tiktok": {
-    "asOf": "2026-12-30",
-    "followers": 110861,
-    "likes": 4726862,
-    "videos": 1060
+    "asOf": "2026-12-31",
+    "followers": 110917,
+    "likes": 4729734,
+    "videos": 1058
   },
   "youtube": {
-    "asOf": "2026-12-30",
-    "subscribers": 3740,
-    "videos": 282
+    "asOf": "2026-12-31",
+    "subscribers": 3750,
+    "videos": 288
   },
   "threads": {
-    "asOf": "2026-12-30",
-    "followers": 6315
+    "asOf": "2026-12-31",
+    "followers": 6310
   },
   "facebook": {
-    "asOf": "2026-12-30",
-    "followers": 3435
+    "asOf": "2026-12-31",
+    "followers": 3439
   },
   "douyin": {
     "asOf": "2026-12-29",
@@ -29,54 +29,54 @@
     "likesApprox": 41000
   },
   "xiaohongshu": {
-    "asOf": "2026-12-30",
+    "asOf": "2026-12-31",
     "followersFloor": 10000,
     "likesSavesFloor": 10000
   },
   "instagram28": {
-    "asOf": "2026-12-30",
-    "start": "2026-12-02",
-    "end": "2026-12-29",
-    "views": 4632625,
-    "reach": 2202942,
-    "accounts_engaged": 326868,
-    "total_interactions": 435410,
-    "likes": 355870,
-    "comments": 1871,
-    "shares": 30674,
-    "saves": 37633,
-    "profile_views": 30575,
-    "website_clicks": 104,
-    "replies": 122,
-    "reels": 4531391,
-    "previousViews": 1912130
+    "asOf": "2026-12-31",
+    "start": "2026-12-03",
+    "end": "2026-12-30",
+    "views": 4865146,
+    "reach": 2278002,
+    "accounts_engaged": 331065,
+    "total_interactions": 441814,
+    "likes": 361564,
+    "comments": 2007,
+    "shares": 30619,
+    "saves": 38035,
+    "profile_views": 33378,
+    "website_clicks": 111,
+    "replies": 127,
+    "reels": 4761774,
+    "previousViews": 1878738
   },
   "instagramAudience": {
-    "asOf": "2026-12-30",
-    "base": 76665,
-    "mexico": 37842,
-    "argentina": 5378,
-    "usa": 5262,
-    "chile": 3958,
-    "colombia": 3356,
-    "ageBase": 76068,
-    "age18to24": 22162,
-    "age25to34": 31231,
-    "age35to44": 11160,
-    "men": 42156,
-    "women": 21904,
-    "unspecified": 12008
+    "asOf": "2026-12-31",
+    "base": 76828,
+    "mexico": 37889,
+    "argentina": 5406,
+    "usa": 5264,
+    "chile": 4206,
+    "colombia": 3357,
+    "ageBase": 76436,
+    "age18to24": 22190,
+    "age25to34": 31405,
+    "age35to44": 11289,
+    "men": 42440,
+    "women": 21954,
+    "unspecified": 12042
   },
   "tiktokPosts28": {
-    "asOf": "2026-12-30",
-    "start": "2026-12-02",
-    "end": "2026-12-29",
-    "videos": 51,
-    "views": 716537,
-    "likes": 50957,
-    "comments": 767,
-    "shares": 544,
-    "median": 2313
+    "asOf": "2026-12-31",
+    "start": "2026-12-03",
+    "end": "2026-12-30",
+    "videos": 54,
+    "views": 761572,
+    "likes": 53279,
+    "comments": 803,
+    "shares": 570,
+    "median": 2564.5
   },
   "youtube28": {
     "asOf": "2026-12-30",
@@ -94,17 +94,17 @@
     "previousViews": 11334
   },
   "youtubeAudience": {
-    "asOf": "2026-12-30",
-    "start": "2026-11-30",
-    "end": "2026-12-27",
-    "views": 73699,
-    "mexico": 47444,
-    "usa": 8661,
-    "argentina": 1988,
-    "spain": 1609,
-    "peru": 1681,
-    "age18to34": 41.3,
-    "women": 32.1,
+    "asOf": "2026-12-31",
+    "start": "2026-12-01",
+    "end": "2026-12-28",
+    "views": 79591,
+    "mexico": 50869,
+    "usa": 9587,
+    "argentina": 2195,
+    "spain": 1741,
+    "peru": 1850,
+    "age18to34": 41.4,
+    "women": 32.2,
     "men": 67.8
   }
 }
