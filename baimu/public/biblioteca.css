@@ -83,6 +83,7 @@ aside p{margin-block:12px}
 aside a{display:flex;justify-content:space-between;text-decoration:none;border-top:1px solid #16161433}
 .work section{border-bottom:1px solid var(--edge);padding-bottom:25px;margin-bottom:26px}
 .work p{margin-top:10px}
+.pair-practice{white-space:pre-line}
 .work p+h2{margin-top:25px}
 details{background:#fffefa;border:1px solid var(--edge);border-radius:7px;margin-top:12px;padding:0 19px}
 summary{justify-content:space-between;list-style:none;padding-block:15px;font-size:1.31rem;font-weight:650}

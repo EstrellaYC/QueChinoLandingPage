@@ -171,7 +171,7 @@ function exercise(){
  <button data-do="export" class="text">${T('Descargar mis respuestas','Download my answers','下载我的答案')}</button></section>
  ${lesson.practice?`<section><h2>${T('En pareja','In pairs','双人练习')}</h2>
  ${lesson.pairs?`<p>${T('Pide a tu pareja que elija una opción de cada par y la lea. Señala cuál escuchaste y cambien de turno.','Ask a partner to read one option in each pair. Point out which one you heard, then switch.','请搭档从每组中选一个读出来。指出你听到的选项，然后交换角色。')}</p><div class="vocab">${lesson.pairs.map(([a,b])=>`<div><strong>${esc(a)} · ${esc(b)}</strong></div>`).join('')}</div>`:''}
- <p lang="es">${esc(lesson.practice)}</p>
+ <p lang="es" class="pair-practice">${esc(lesson.practice)}</p>
  ${lesson.homework?`<h2>${T('Tarea','Homework','作业')}</h2><p lang="es">${esc(lesson.homework)}</p>`:''}</section>`:''}
  <div id="finish"></div><p class="muted" role="status" id="status"></p></div></div>`
 }

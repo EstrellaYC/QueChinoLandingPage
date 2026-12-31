@@ -199,8 +199,9 @@ test('Biblioteca · el índice desplegado solo contiene huellas y metadatos de l
  assert.match(edition.publisher,sha)
  const expected=['lessons']
  for(let i=1;i<=7;i++)for(const type of ['book','workbook','practice','writing'])expected.push('v'+i+'-'+type)
- assert.equal(previousFiles.length,22)
- assert.equal(hash(JSON.stringify(previousFiles)),'f0e5f176e65f9b685119bb11646634d933581fd81a9652c4123afff498aa2218')
+ assert.deepEqual(previousFiles.map(f=>f.id),expected)
+ assert.equal(hash(JSON.stringify(previousFiles)),'da8971d3e04a3b0f83a26875fb09b13dc14894a2e7e626887ffc24cbc91f93c7')
+ assert.equal(hash(JSON.stringify(edition.files)),'0b05ef77d71324b730bdb4e22e649ee434e70f26eefa59eb78d30cd81374d8a1')
  assert.deepEqual(edition.files.map(f=>f.id).sort(),expected.sort())
  for(const f of [...edition.files,...previousFiles]){
   assert.deepEqual(Object.keys(f).sort(),['id','level','parts','size','type'])
