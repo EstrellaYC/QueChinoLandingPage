@@ -300,6 +300,48 @@ function paymentAlerts(){
           btn(hold?'Cerrar tras devolver en Stripe':'Marcar como revisado',resolve)))
     }))
 }
+let inboxView='new',inboxPage=0,inboxTask=0
+function inquiries(){
+  const label={group:'Grupo',course:'Curso',interpretation:'Interpretación',mentoring:'Mentoría'}
+  const area=box('panel stack'),list=box('list'),main=heading('Solicitudes de la web')
+  const show=async(state=inboxView,index=inboxPage)=>{
+    const version=++inboxTask
+    inboxView=state;inboxPage=index
+    main.replaceChildren(el('h2',{},'Solicitudes de la web'),box('pills',
+      ...[['new','Pendientes'],['done','Atendidas']].map(([value,text])=>btn(text,()=>show(value,0),'button tiny '+(state===value?'yellow':'light')))))
+    list.replaceChildren(txt('Consultando solicitudes…'))
+    try{
+      const result=await api('requests?state='+state+'&page='+index)
+      if(version!==inboxTask)return
+      if(index&&!result.requests.length)return show(state,index-1)
+      const items=result.requests.map(item=>el('button',{class:'order',type:'button',onclick:()=>openRequest(item)},
+         box('person',el('strong',{},item.name),el('small',{},label[item.service]+' · '+when(item.created))),
+         box('cost',chip(langs[item.lang]),icon('open'))))
+      list.replaceChildren(...items,!items.length?blank(state==='new'?'No hay solicitudes pendientes.':'Todavía no has marcado solicitudes como atendidas.'):box('between',
+        index>0&&btn('Anterior',()=>show(state,index-1),'plain'),result.more&&btn('Siguiente',()=>show(state,index+1),'plain')))
+    }catch(error){
+      if(version===inboxTask)list.replaceChildren(alertLine('No se pudieron cargar las solicitudes.',btn('Reintentar',()=>show(),'plain')))
+    }
+  }
+  function openRequest(item){
+    const done=item.state==='done'
+    const update=btn(done?'Volver a pendientes':'Marcar como atendida',async()=>{
+      update.disabled=true
+      try{
+        await api('requests',{action:'setState',id:item.id,state:done?'new':'done'})
+        dismiss();await show()
+      }catch(error){toast(error.message);update.disabled=false}
+    },'button yellow')
+    const subject=encodeURIComponent('Báimù · '+label[item.service]+' · '+item.reference)
+    modal(label[item.service]+' · '+item.name,txt(when(item.created)+' · '+langs[item.lang]+' · '+item.reference),
+      el('strong',{style:'overflow-wrap:anywhere'},item.email),el('p',{style:'white-space:pre-wrap;overflow-wrap:anywhere'},item.details),
+      txt('Solicitud sin cobro ni reserva. Confirma el alcance y la disponibilidad antes de ofrecer una fecha.'),
+      box('pills',el('a',{class:'button light',href:'mailto:'+encodeURIComponent(item.email).replace('%40','@')+'?subject='+subject},'Responder por correo'),update))
+  }
+  area.append(main,list)
+  show()
+  return area
+}
 function home(){
   const now=Date.now(), paid=db.orders.filter(o=>o.paidAt)
   const month=val=>date(val,{year:'numeric',month:'long'}), thisMonth=paid.filter(o=>month(o.paidAt||o.created)===month(now))
@@ -325,6 +367,8 @@ function home(){
       db.commercial?stat('Próximas clases',upcoming.length,()=>go('agenda'),'mint'):stat('En espera',waiting().length,()=>go('grupos'),'mint')),
     !!fromPacks&&box('between',txt('Pagos de paquetes incluidos · '+fromPacks),btn('Ver alumnos',()=>go('alumnos'),'plain','alumnos')),
     db.orders.filter(o=>o.status==='refund_pending').map(o=>alertLine(o.name+' · Reembolso pendiente de '+money(o.total)+' '+currency(),btn('Gestionar',()=>detail(o),'plain'))),
+    db.commercial&&inquiries(),
+    db.commercial&&box('between',txt('Biblioteca docente · Libros, cuadernos y ejercicios'),link('/biblioteca.html?lang=es','Abrir biblioteca')),
     rejoinCards(),vacancyCards(),
     box('columns',box('panel',heading('Por atender',btn('Ver pedidos',()=>go('pedidos'),'plain')),tasks.slice(0,6).map(row),!tasks.length&&blank('Estás al día. Aquí verás proyectos por cotizar y solicitudes de grupo.')),
       box('panel',heading('Próximas citas',btn('Agenda',()=>go('agenda'),'plain')),upcoming.slice(0,5).map(sessionRow),!upcoming.length&&blank('Aún no tienes sesiones confirmadas.'))),

@@ -1,15 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { FileText, ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
+import { CalendarDays, ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
+import { tariffs } from '../../baimu/tariffs.mjs';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const features = [
-  'Clases personalizadas',
-  'Material de estudio incluido',
-  'Horarios flexibles',
-  'Soporte continuo',
+  `Sesiones individuales de ${tariffs.mx.lessonMinutes} minutos`,
+  'Horarios en tu zona horaria',
+  'Material de estudio incluido al pagar',
+  'Cambios de horario desde Mis clases',
 ];
 
 export default function Enrollment() {
@@ -56,7 +57,7 @@ export default function Enrollment() {
         {/* Section Header */}
         <div className="text-center mb-12">
           <span className="text-sm font-semibold tracking-wider uppercase" style={{ color: '#834b41' }}>
-            Me interesan las clases
+            Clases en línea con Báimù
           </span>
         </div>
 
@@ -74,10 +75,10 @@ export default function Enrollment() {
               {/* Left Content */}
               <div>
                 <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ color: '#503733' }}>
-                  ¿Qué quieres aprender?
+                  Reserva tu clase de mandarín
                 </h2>
                 <p className="text-lg mb-8" style={{ color: '#503733cc' }}>
-                  Cuéntame en el formulario para qué quieres usar el mandarín y qué te gustaría practicar. Así puedo orientarte sobre las clases.
+                  Consulta mi agenda, elige una clase o un paquete y paga en línea. En Mis clases puedes reservar cada sesión cuando te convenga.
                 </p>
 
                 <a href="/baimu/?lang=es#baimumu" className="inline-flex items-center gap-2 font-semibold underline underline-offset-4 mb-6" style={{ color: '#834b41' }}>Elige tu paquete con Baimumu <ArrowRight className="w-4 h-4" aria-hidden="true" /></a>
@@ -97,26 +98,24 @@ export default function Enrollment() {
                 <div className="rounded-3xl p-8 w-full max-w-sm" style={{ backgroundColor: '#ffffff' }}>
                   <div className="text-center mb-6">
                     <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4" style={{ backgroundColor: '#834b4120' }}>
-                      <FileText className="w-10 h-10" style={{ color: '#834b41' }} />
+                      <CalendarDays className="w-10 h-10" style={{ color: '#834b41' }} />
                     </div>
-                    <p className="text-sm mb-1" style={{ color: '#50373399' }}>Formulario de interés</p>
-                    <p className="font-bold" style={{ color: '#503733' }}>Google Forms</p>
+                    <p className="text-sm mb-1" style={{ color: '#503733cc' }}>Elige tu ritmo</p>
+                    <p className="font-bold" style={{ color: '#503733' }}>1, 4, 8 o 12 clases</p>
                   </div>
 
                   <a
-                    href="https://forms.gle/iKyRbZ4PduJWXCog7"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href="/baimu/?lang=es&subject=zh#tarifas"
                     className="group w-full px-8 py-4 text-white font-bold rounded-full transition-all duration-300 hover:shadow-xl flex items-center justify-center gap-2"
                     style={{ backgroundColor: '#834b41' }}
                   >
-                    Ir al formulario
+                    Elegir paquete
                     <ArrowRight className="w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" />
                   </a>
 
                   <div className="mt-4 flex items-center justify-center gap-2 text-sm text-center" style={{ color: '#50373399' }}>
                     <Sparkles aria-hidden="true" className="w-4 h-4 shrink-0" style={{ color: '#ebcd8e' }} />
-                    <span>Enviar el formulario no reserva una clase ni genera un cobro.</span>
+                    <a className="font-semibold underline underline-offset-4" style={{ color: '#834b41' }} href="/baimu/alumno.html?lang=es&subject=zh">Ya pagué, ir a Mis clases</a>
                   </div>
                 </div>
               </div>

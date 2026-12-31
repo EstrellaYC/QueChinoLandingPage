@@ -13,8 +13,8 @@ const details = [
 ];
 
 const markets = [
-  { key: 'mx', label: 'México', action: 'Ver tarifas en México' },
-  { key: 'intl', label: 'Internacional', action: 'Ver tarifas internacionales' },
+  { key: 'mx', label: 'México', action: 'Comprar en MXN' },
+  { key: 'intl', label: 'Internacional', action: 'Comprar en USD' },
 ] as const;
 
 export default function IndividualClass() {
@@ -102,7 +102,7 @@ export default function IndividualClass() {
                 <div key={key}>
                   <p className="text-white mb-3">{label} · <strong className="text-xl">${(plans[1] / 100).toLocaleString('es-MX')} {currency.toUpperCase()}</strong></p>
                   <a
-                    href={`/baimu/?lang=es&market=${key}#tarifas`}
+                    href={`/baimu/alumno.html?lang=es&subject=zh&market=${key}&count=1`}
                     className="inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-4 bg-white font-bold rounded-full transition-all duration-300 hover:shadow-xl group text-sm sm:text-base"
                     style={{ color: '#503733' }}
                   >
@@ -113,7 +113,10 @@ export default function IndividualClass() {
               );
             })}
           </div>
-          <p className="animate-item mt-5 text-sm text-white/90">IVA incluido cuando aplica.</p>
+          <p className="animate-item mt-5 text-sm text-white/90">IVA incluido cuando aplica. Después de pagar, reserva en Mis clases.</p>
+          <a href="/baimu/?lang=es&subject=zh#tarifas" className="animate-item inline-flex items-center min-h-11 font-semibold text-white underline underline-offset-4">
+            Ver horarios y paquetes
+          </a>
         </div>
       </div>
     </section>

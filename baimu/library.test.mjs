@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {test} from 'node:test'
-import {privateShelf,libraryRoute} from './library.mjs'
+import {privateShelf,libraryRoute,libraryAccess} from './library.mjs'
 import {edition} from './edition.mjs'
 import {previousFiles} from './previous-edition.mjs'
 
@@ -35,12 +35,12 @@ function fixture(previousFiles){
    headers:{authorization,'content-length':String(length)}}))
  }
  const upload=index=>post(hash(parts[index]),parts[index])
- const identity={id:'fake-owner'}
+ const identity={id:'fake-owner',admin:true}
  const DB={prepare(){return {bind(id,kind,owner){
   const row={id,kind,owner,mode:'live',studentId:'fake-profile',paused:false}
   return {first:async()=>({body:JSON.stringify(row)})}
  }}}}
- const get=path=>libraryRoute(new Request(base+path),{DB,LIBRARY:shelf},identity)
+ const get=(path,init)=>libraryRoute(new Request(base+path,init),{DB,LIBRARY:shelf},identity)
  return {shelf,parts,blobs,post,upload,get,files}
 }
 
@@ -133,10 +133,52 @@ test('Biblioteca · se recuperan las lecciones largas sin truncar texto multibyt
  const DB={prepare(){return {bind(id,kind,owner){
   return {first:async()=>({body:JSON.stringify({id,kind,owner,mode:'live',studentId:'profile'})})}
  }}}}
- const get=path=>libraryRoute(new Request(base+path),{DB,LIBRARY:shelf},{id:'user'})
+ const get=path=>libraryRoute(new Request(base+path),{DB,LIBRARY:shelf},{id:'user',admin:true})
  assert.equal((await (await get('/lessons')).json()).title,'笔画')
  assert.equal((await get('/books/v1-writing.pdf')).status,404)
  assert.equal(await (await get('/books/v7-writing.pdf?download=1')).text(),'%PDF-1.7 ejemplo')
+})
+
+test('Biblioteca · los visores PDF autorizados pueden consultar la longitud y pedir rangos de bytes',async()=>{
+ const {parts,upload,post,get}=fixture()
+ for(const i of [0,1,2])await upload(i)
+ await post('finish')
+ const pdf=Uint8Array.from([...parts[1],...parts[2]])
+ const url='/books/v1-book.pdf?download=1'
+ const head=await get(url,{method:'HEAD'})
+ assert.equal(head.status,200)
+ assert.equal(head.body,null)
+ assert.equal(head.headers.get('content-length'),String(pdf.length))
+ for(const [range,first,last] of [['bytes=0-2',0,2],['bytes=6-13',6,13],['bytes=9-',9,16],['bytes=-3',14,16]]){
+  const res=await get(url,{headers:{Range:range}})
+  assert.equal(res.status,206)
+  assert.equal(res.headers.get('content-range'),'bytes '+first+'-'+last+'/'+pdf.length)
+  assert.deepEqual(new Uint8Array(await res.arrayBuffer()),pdf.slice(first,last+1))
+ }
+ assert.equal((await get(url,{headers:{Range:'bytes=400-'}})).status,416)
+})
+
+test('Biblioteca · la compra pertenece al perfil activo y conserva acceso tras consumir las clases',async()=>{
+ const identity={id:'buyer'}
+ const student={owner:identity.id,kind:'student',id:'profile',mode:'live',balance:0}
+ const pack={kind:'pack',owner:identity.id,studentId:student.id,mode:'live',count:1,status:'paid',
+  paymentIntent:'pi_paid',paidAt:1000,session:'cs_paid',total:60000}
+ const rows=items=>({results:items.map(item=>({body:JSON.stringify(item)}))})
+ const canRead=(overrides={},reviews=[],extra=[],mode='live')=>{
+  const DB={prepare:()=>({bind(){}}),batch:async()=>[rows([{...pack,...overrides},...extra]),rows(reviews)]}
+  return libraryAccess({DB,PAYMENT_MODE:mode},identity,student)
+ }
+ assert.equal(await canRead(),true)
+ for(const mismatch of [{status:'processing'},{status:'pending'},{status:'failed'},{status:'expired'},{status:'refunded'},
+   {mode:'test'},{owner:'another'},{studentId:'other-profile'},{holdId:'review'},{paymentIntent:null},{session:null},
+   {count:0},{total:0},{paidAt:null},{kind:'order'}])assert.equal(await canRead(mismatch),false)
+ assert.equal(await canRead({},[],[],'test'),false)
+ const refund={kind:'paymentReview',mode:'live',paymentIntent:pack.paymentIntent,reason:'refunded',amount:pack.total}
+ assert.equal(await canRead({},[refund]),false)
+ assert.equal(await canRead({},[{...refund,resolvedAt:20}]),false)
+ assert.equal(await canRead({},[{...refund,reason:'dispute'}]),false)
+ assert.equal(await canRead({},[{...refund,amount:pack.total-1}]),true)
+ assert.equal(await canRead({},[refund],[{...pack,paymentIntent:'pi_other'}]),true)
 })
 
 test('Biblioteca · rechaza libros desconocidos y lecturas con una parte ausente o dañada',async()=>{

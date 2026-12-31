@@ -144,13 +144,23 @@ function libraryFixture(t){
  return {store,reads,pdf,manifest,signup,get,catalog,mark,denied}
 }
 
-test('Biblioteca · el catálogo, las lecciones y el PDF exigen perfil y sesión vigente, sin exigir pago',async t=>{
- const {store,reads,pdf,manifest,signup,get,catalog,denied}=libraryFixture(t)
+test('Biblioteca · solo el docente o el alumno con pago confirmado reciben libros, lecciones y descargas',async t=>{
+ const {store,ada,leo,teacher,reads,pdf,manifest,signup,get,catalog,denied,buy,sale,mark}=await paymentFixture(t)
  await denied('',401)
- const ada=await signup('ada')
- await denied(ada,403)
- assert.equal((await send(store,'portal',profile('Ada'),ada)).status,200)
+ await denied(await signup('sinperfil'),403)
+ assert.equal((await catalog(teacher)).readOnly,true)
+ assert.equal((await portal(store,teacher)).libraryAccess,true)
  const study=await (await send(store,'study',null,ada)).json()
+ await denied(ada,402)
+ assert.equal((await mark(ada,study.account,'1-1')).status,402)
+ const session=sale(await buy())
+ await denied(ada,402)
+ assert.equal((await postEvent(store,{...session,payment_status:'unpaid'})).status,200)
+ await denied(ada,402)
+ assert.equal((await portal(store,ada)).libraryAccess,false)
+ assert.equal((await postEvent(store,session,{event:'checkout.session.async_payment_succeeded'})).status,200)
+ assert.equal((await portal(store,ada)).libraryAccess,true)
+ await denied(leo,402)
  const info=await catalog(ada)
  assert.ok(study.account)
  assert.equal(info.account,study.account)
@@ -170,10 +180,9 @@ test('Biblioteca · el catálogo, las lecciones y el PDF exigen perfil y sesión
 })
 
 test('Biblioteca · solo se completan clases válidas del perfil propio sin duplicar ni sobrescribir el aula',async t=>{
- const {store,signup,catalog,mark}=libraryFixture(t)
- const ada=await signup('ada'),leo=await signup('leo')
- assert.equal((await send(store,'portal',profile('Ada'),ada)).status,200)
- assert.equal((await send(store,'portal',profile('Leo'),leo)).status,200)
+ const {store,ada,leo,catalog,mark,buy,sale}=await paymentFixture(t)
+ assert.equal((await postEvent(store,sale(await buy()))).status,200)
+ assert.equal((await postEvent(store,{...sale(await buy(leo)),id:'cs_live_leo',payment_intent:'pi_leo'})).status,200)
  const {account}=await catalog(ada)
  assert.notEqual(account,(await catalog(leo)).account)
  const saved=await send(store,'portal',{action:'saveStudy',account,subject:'zh',done:[0],answers:[],revision:0},ada)
@@ -197,11 +206,8 @@ test('Biblioteca · solo se completan clases válidas del perfil propio sin dupl
 })
 
 test('Biblioteca · pausar un perfil bloquea de inmediato la lectura y el progreso hasta reactivarlo',async t=>{
- const {store,signup,catalog,mark,denied}=libraryFixture(t)
- const teacher=await signup('teacher'),ada=await signup('ada')
- const {accountRef}=await (await send(store,'portal?admin=1',null,teacher)).json()
- env.BAIMU_OWNER_DIGEST=createHash('sha256').update(accountRef).digest('hex')
- assert.equal((await send(store,'portal',profile('Ada'),ada)).status,200)
+ const {store,ada,teacher,catalog,mark,denied,buy,sale}=await paymentFixture(t)
+ assert.equal((await postEvent(store,sale(await buy()))).status,200)
  const {account}=await catalog(ada)
  const pause=paused=>send(store,'admin',{action:'pauseStudent',id:account,paused},teacher)
  assert.equal((await mark(ada,account,'1-5')).status,200)
@@ -210,6 +216,33 @@ test('Biblioteca · pausar un perfil bloquea de inmediato la lectura y el progre
  assert.equal((await mark(ada,account,'1-7')).status,403)
  assert.equal((await pause(false)).status,200)
  assert.deepEqual((await catalog(ada)).done,['1-5'])
+})
+
+test('Biblioteca · un reembolso total impide volver a descargar o guardar progreso sin borrar el historial',async t=>{
+ const {store,ada,catalog,mark,denied,buy,sale,reads}=await paymentFixture(t)
+ const session=sale(await buy())
+ await postEvent(store,session)
+ const {account}=await catalog(ada)
+ assert.equal((await mark(ada,account,'1-1')).status,200)
+ const refund=amount=>postEvent(store,{object:'charge',payment_intent:session.payment_intent,livemode:true,
+  amount_refunded:amount,currency:session.currency},{event:'charge.refunded'})
+ assert.equal((await refund(5000)).status,200)
+ assert.equal((await portal(store,ada)).libraryAccess,true)
+ assert.equal((await refund(session.amount_total)).status,200)
+ await denied(ada,402)
+ assert.equal((await portal(store,ada)).libraryAccess,false)
+ assert.equal((await mark(ada,account,'1-2')).status,402)
+ for(const method of ['GET','HEAD']){
+  const response=await blobApp(new Request(origin+'/baimu/api/library/books/v1-book.pdf?download=1',{
+   method,headers:{cookie:ada,Range:'bytes=0-30'}}),env,{},store)
+  assert.equal(response.status,402)
+  assert.equal(response.headers.has('content-range'),false)
+  assert.equal(response.headers.has('content-disposition'),false)
+  if(method==='HEAD')assert.equal(response.body,null)
+ }
+ assert.deepEqual(reads,[])
+ await postEvent(store,{...sale(await buy()),id:'cs_another',payment_intent:'pi_another'})
+ assert.deepEqual((await catalog(ada)).done,['1-1'])
 })
 
 // All identities, links, orders, signatures and balances below are local fixtures.
@@ -225,7 +258,8 @@ function postEvent(store,object,{event='checkout.session.completed',secret=env.S
 }
 
 async function paymentFixture(t){
- const {store,signup,catalog,mark}=libraryFixture(t)
+ const library=libraryFixture(t)
+ const {store,signup}=library
  const network=t.mock.method(globalThis,'fetch',async()=>{throw Error('No external calls during replay')})
  t.after(()=>assert.equal(network.mock.callCount(),0))
  const teacher=await signup('owner'),ada=await signup('ada'),leo=await signup('leo')
@@ -234,8 +268,7 @@ async function paymentFixture(t){
  for(const [session,name] of [[ada,'Ada'],[leo,'Leo']]){
   assert.equal((await send(store,'portal',profile(name),session)).status,200)
  }
- const {account}=await catalog(ada)
- assert.equal((await mark(ada,account,'1-1')).status,200)
+ const {account}=await (await send(store,'study',null,ada)).json()
  assert.equal((await portal(store,ada)).canBuy,false)
  const links={}
  for(const m of ['mx','intl'])for(const n of [1,4,8,12]){
@@ -257,8 +290,8 @@ async function paymentFixture(t){
  assert.equal(view.plans[12],499900)
  const data={action:'buy',subject:'zh',market:'mx',lang:'es',accept:true,count:12,amount:499900,
   unitPrice:60000,lessonMinutes:60,policyVersion:view.policyVersion,taxMode:'inclusive'}
- const buy=async()=>{
-  const response=await send(store,'portal',data,ada)
+ const buy=async(who=ada)=>{
+  const response=await send(store,'portal',data,who)
   assert.equal(response.status,200)
   return (await response.json()).url
  }
@@ -269,7 +302,7 @@ async function paymentFixture(t){
   amount_total:499900,amount_subtotal:499900,total_details:{amount_tax:68952,amount_discount:0,amount_shipping:0},
   automatic_tax:{enabled:true,status:'complete'},metadata:{description:'课 · Baímù'}
  })
- return {store,ada,leo,account,catalog,admin,buy,data,sale}
+ return {...library,ada,leo,teacher,account,admin,buy,data,sale}
 }
 
 test('Blobs · sin modo y firma configurados no se habilita el webhook, y no se aceptan cuerpos alterados',async()=>{
@@ -287,7 +320,7 @@ test('Blobs · sin modo y firma configurados no se habilita el webhook, y no se 
 })
 
 test('Blobs · dos compras concurrentes y entregas repetidas acreditan una sola vez sin cambiar de perfil',async t=>{
- const {store,ada,leo,account,catalog,buy,data,sale,admin}=await paymentFixture(t)
+ const {store,ada,leo,account,catalog,buy,data,sale,admin,mark}=await paymentFixture(t)
  assert.equal((await send(store,'portal',data)).status,401)
  assert.equal((await send(store,'portal',{...data,amount:480000},ada)).status,409)
  const [first,second]=await Promise.all([buy(),buy()])
@@ -313,6 +346,7 @@ test('Blobs · dos compras concurrentes y entregas repetidas acreditan una sola 
  assert.equal(credited.purchases[0].total,499900)
  assert.equal((await portal(store,leo)).student.balance,0)
  assert.equal((await catalog(ada)).account,account)
+ assert.equal((await mark(ada,account,'1-1')).status,200)
  assert.deepEqual((await catalog(ada)).done,['1-1'])
  assert.equal((await postEvent(store,{...session,id:'cs_live_again',payment_intent:'pi_again'})).status,200)
  assert.equal((await portal(store,ada)).student.balance,12)

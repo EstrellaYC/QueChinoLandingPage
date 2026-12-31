@@ -22,6 +22,7 @@ function adapter(db){
   return {
    bind(...values){return prepared(sql,values)},
    async first(){return execute().results[0]??null},
+   async all(){return execute()},
    async run(){return execute()},
    execute
   }

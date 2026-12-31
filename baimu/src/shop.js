@@ -208,7 +208,8 @@ async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAdd
   str,email,zone,blocks,slots,available,identity,origin,queue:()=>{},moveEvent:async()=>{},
   async syncMeeting(id){const order=get(id,'order');order.synced=true;order.issue=false;saveOwn(order)}
  })
- if(!post&&path==='/api/study')return portal.loadStudy()
+ const canReadLibrary=async()=>!!(isOwner||await env.LIBRARY_ACCESS?.(s))
+ if(!post&&path==='/api/study')return {...portal.loadStudy(),libraryAccess:await canReadLibrary()}
  if(!post&&path==='/api/slots')return {slots:await available(),vacancies:[],standby:[]}
  if(admin){
   if(!post)return {...base,google:gInfo,policyDraft,stripeAccount:env.STRIPE_ACCOUNT_LABEL||'',stripeStatus:{webhook:!!env.STRIPE_WEBHOOK_SECRET,checkout:!!pay.key||Object.keys(pay.links).length===8,tax:pay.taxMode},paymentReviews:all('paymentReview').filter(r=>!r.resolvedAt),students:portal.students(),orders:orders(),cohorts:[],suggestions:[],pendingMail:0,
@@ -263,6 +264,7 @@ async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAdd
  check(path==='/api/portal',404,'missing')
  if(post&&b.action==='courseProgress'){
   check(s&&!s.paused&&s.id===b.account&&s.owner===actor,403,'closed')
+  check(await canReadLibrary(),402,'payment_required')
   // Keep the original unit keys. Electives and the introductory phonetics course have independent progress.
   check(typeof b.lesson==='string'&&/^(?:[1-7]-(?:[bc]?(?:[1-57-9]|1[01])|o(?:[1-9]|10))|1-f(?:[1-9]|1[01]))$/.test(b.lesson))
   const done=s.courseDone||[]
@@ -276,7 +278,7 @@ async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAdd
   const view=await portal.portal(false,{},params.lang,params)
   const pending=view.pendingUrl&&all('pack').find(p=>p.studentId===s?.id&&p.url===view.pendingUrl)
   if(!enabledMarkets[market]||pending&&(pending.taxMode!==pay.taxMode||pending.policyVersion!==settings.changedAt))delete view.pendingUrl
-  return {...view,taxMode:pay.taxMode,policyVersion:settings.changedAt||0,beta:pay.test,authMode:'account',isOwner:!!isOwner,accountRef,providers:env.PROVIDERS||[],signedIn:!!actor,canBuy:!!enabledMarkets[market]&&!s?.paused}
+  return {...view,libraryAccess:await canReadLibrary(),taxMode:pay.taxMode,policyVersion:settings.changedAt||0,beta:pay.test,authMode:'account',isOwner:!!isOwner,accountRef,providers:env.PROVIDERS||[],signedIn:!!actor,canBuy:!!enabledMarkets[market]&&!s?.paused}
  }
  if(b.action==='register'){
   check(['es','zh'].includes(b.subject)&&languages.includes(b.lang))

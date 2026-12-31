@@ -38,7 +38,7 @@ function calendar(slots,zone,locale){
  })
 }
 
-export function showAvailability({modal,dialog,T,locale,zone}){
+export function showAvailability({modal,dialog,T,locale,zone,portal}){
  const localLabel=T('Tu hora local','Your local time','当地时间')
  const mexLabel=T('Ciudad de México','Mexico City','墨西哥城')
  const refreshLabel=T('Actualizar','Refresh','刷新')
@@ -59,10 +59,12 @@ export function showAvailability({modal,dialog,T,locale,zone}){
   </div>
   <div class="avail-grid"></div>
   <div class="avail-bottom"><span role="status"></span><button type="button">${refreshLabel}</button></div>
+  <a class="btn" data-portal>${T('Ir a Mis clases','Go to My lessons','进入我的课程')} ${icon('arrow',18)}</a>
  `,'availability')
  const root=dialog.querySelector('.in'), get=s=>root.querySelector(s)
  const grid=get('.avail-grid'), header=get('.avail-week'), feedback=get('[role=status]')
  const reload=get('.avail-bottom button'), note=get('.avail-note')
+ get('[data-portal]').href=portal
  let snapshot,week=0,displayZone=zone,controller,timer,alive=true
  const active=()=>alive&&dialog.open&&root.isConnected&&!document.hidden
  function draw(){

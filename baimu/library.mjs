@@ -3,13 +3,46 @@ import {createHash} from 'node:crypto'
 const headers={'Cache-Control':'private, no-store','Vary':'Cookie','X-Robots-Tag':'noindex, nofollow',
  'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cross-Origin-Resource-Policy':'same-origin'}
 const json=(data,status=200)=>Response.json(data,{status,headers})
-const deny=status=>json({error:status===503?'unavailable':'closed'},status)
+const deny=status=>json({error:status===503?'unavailable':status===402?'payment_required':'closed'},status)
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 
-// Require a live account and its selected, active student profile on every read.
+// One paid purchase unlocks this profile even after its last lesson is booked.
+// Stripe adjustments are separate ledger records, so a paid flag alone is
+// insufficient. Read both sides together and never trust browser balances.
+export async function libraryAccess(env,identity,student){
+ if(!identity?.id)return false
+ if(identity.admin)return true
+ if(!student||student.owner!==identity.id||student.kind!=='student'||!student.id||
+   student.mode!=='live'||student.paused||env.PAYMENT_MODE==='test')return false
+ const where="owner=? AND kind='pack' AND json_extract(body,'$.studentId')=? AND json_extract(body,'$.mode')='live' AND json_extract(body,'$.status')='paid'"
+ const [packs,reviews]=await env.DB.batch([
+  env.DB.prepare('SELECT body FROM docs WHERE '+where).bind(identity.id,student.id),
+  env.DB.prepare("SELECT body FROM docs WHERE kind='paymentReview' AND json_extract(body,'$.paymentIntent') IN (SELECT json_extract(body,'$.paymentIntent') FROM docs WHERE "+where+")").bind(identity.id,student.id)
+ ])
+ const adjustments=reviews.results.map(row=>JSON.parse(row.body))
+ return packs.results.some(row=>{
+  const p=JSON.parse(row.body)
+  if(p.kind!=='pack'||p.mode!=='live'||p.owner!==identity.id||p.studentId!==student.id||
+    p.status!=='paid'||p.holdId||p.refundedPayment||!p.paidAt||!p.paymentIntent||!p.session||
+    !Number.isSafeInteger(p.count)||p.count<=0||!Number.isSafeInteger(p.total)||p.total<=0)return false
+  return !adjustments.some(r=>r.kind==='paymentReview'&&r.mode==='live'&&r.paymentIntent===p.paymentIntent&&
+   (r.confirmedRefund||r.reason==='refunded'&&r.amount>=p.total||r.reason==='dispute'&&!r.resolvedAt))
+ })
+}
+
+function byteRange(value,size){
+ const match=/^bytes=(\d*)-(\d*)$/i.exec(value.trim())
+ if(!match)return null
+ const start=match[1]?Number(match[1]):Math.max(0,size-Number(match[2]))
+ const end=match[1]&&match[2]?Math.min(Number(match[2]),size-1):size-1
+ return start<=end&&start<size?{start,end}:null
+}
+
 export async function libraryRoute(req,env,identity){
- if(req.method!=='GET')return deny(405)
- if(!identity?.id)return deny(401)
+ const head=req.method==='HEAD'
+ if(!head&&req.method!=='GET')return deny(405)
+ const reject=status=>head?new Response(null,{status,headers}):deny(status)
+ if(!identity?.id)return reject(401)
  const owner=identity.id,mode=env.PAYMENT_MODE==='test'?'test':'live'
  async function record(id,kind){
   if(!id)return null
@@ -19,24 +52,37 @@ export async function libraryRoute(req,env,identity){
  }
  const access=await record('login_'+mode+'_'+owner,'access')
  const student=await record(access?.studentId,'student')
- if(!student||student.paused)return deny(403)
+ if(!identity.admin&&(!student||student.paused))return reject(403)
+ if(!await libraryAccess(env,identity,student))return reject(402)
  const url=new URL(req.url),path=url.pathname.slice('/baimu/api/library'.length)
  let source=env.LIBRARY
- if(!source)return deny(503)
+ if(!source)return reject(503)
  // Do not expose a partial edition. The old fingerprints only authorize reads.
  if(source.ready&&!await source.ready()){
   source=source.previous
-  if(!source||!await source.ready())return deny(503)
+  if(!source||!await source.ready())return reject(503)
  }
  const match=/^\/books\/(v[1-7]-(?:book|workbook|practice|writing))\.pdf$/.exec(path)
  const book=match&&source.books.find(x=>x.id===match[1])
- if(path&&path!=='/lessons'&&!book)return deny(404)
- if(!path)return json({account:student.id,done:student.courseDone||[],books:source.books,version:source.version})
- if(url.searchParams.has('version')&&url.searchParams.get('version')!==source.version)return deny(409)
+ if(path&&path!=='/lessons'&&!book)return reject(404)
+ if(url.searchParams.has('version')&&url.searchParams.get('version')!==source.version)return reject(409)
+ if(!book&&head)return new Response(null,{headers:{...headers,'Content-Type':'application/json; charset=utf-8'}})
+ if(!path){
+  const readOnly=!student||!!student.paused
+  return json({account:readOnly?null:student.id,readOnly,done:readOnly?[]:student.courseDone||[],books:source.books,version:source.version})
+ }
  if(path==='/lessons')return new Response(await source.read('lessons'),{headers:{...headers,'Content-Type':'application/json; charset=utf-8'}})
- const file=await source.read(book.id)
- return new Response(file,{headers:{...headers,'Content-Type':'application/pdf',
-  'Content-Disposition':(url.searchParams.get('download')==='1'?'attachment':'inline')+'; filename="Baimu-'+book.id+'.pdf"'}})
+ const pdf={...headers,'Content-Type':'application/pdf','Accept-Ranges':'bytes','Content-Length':String(book.size),
+  'Content-Disposition':(url.searchParams.get('download')==='1'?'attachment':'inline')+'; filename="Baimu-'+book.id+'.pdf"'}
+ if(head)return new Response(null,{headers:pdf})
+ const range=req.headers.get('range')
+ if(!range||req.headers.has('if-range'))return new Response(await source.read(book.id),{headers:pdf})
+ const slice=byteRange(range,book.size)
+ if(!slice)return new Response(null,{status:416,headers:{...headers,'Content-Range':'bytes */'+book.size}})
+ const {start,end}=slice
+ const bytes=new Uint8Array(await new Response(await source.read(book.id)).arrayBuffer())
+ return new Response(bytes.subarray(start,end+1),{status:206,headers:{...pdf,
+  'Content-Range':'bytes '+start+'-'+end+'/'+book.size,'Content-Length':String(end-start+1)}})
 }
 
 // Only immutable, content-addressed parts from the approved edition can be installed.

@@ -1,4 +1,5 @@
 import {icon as i} from './icons.js'
+import {requestForm,requestPayload,sendRequest} from './service-request.js'
 import {createClipPlayer} from './clip-player.js'
 import {showAvailability} from './disponibilidad.js'
 import {groupTitle,groupProgress} from './group-progress.js'
@@ -61,6 +62,7 @@ let subject=lang==='zh'&&query.get('subject')==='es'?'es':'zh'
 let selectedMarket=['mx','intl'].includes(query.get('market'))?query.get('market'):lang==='es'?'mx':'intl'
 const market=()=>subject==='es'?'intl':selectedMarket
 const tariff=()=>config.tariffs?.[market()]
+const canBuy=()=>config.commercial&&config.ready&&config.enabledMarkets?.[market()]&&!config.demo&&!config.beta
 const simulated=()=>!config.commercial&&(config.demo||config.beta)
 const portalUrl=(count)=>'/alumno.html?'+new URLSearchParams({lang,subject,market:market(),...(count?{count}:{})})
 const amount=cents=>'$'+(cents/100).toLocaleString('en-US',{minimumFractionDigits:cents%100?2:0,maximumFractionDigits:2})+' '+tariff().currency.toUpperCase()
@@ -71,23 +73,48 @@ const lessons=n=>T(n===1?'1 clase':n+' clases',n===1?'1 lesson':n+' lessons',n+'
 const classTax=()=>config.taxMode==='inclusive'?T('Los precios de las clases y los cursos incluyen el IVA cuando corresponde.','Lesson and course prices include VAT where applicable.','课程费用已包含适用的增值税。'):''
 const corporateTax=()=>T('En las cotizaciones de interpretación corporativa, el IVA aplicable se suma a los honorarios y se desglosa por separado.','For corporate interpreting, applicable VAT is added to the fee and shown separately on the quote.','企业口译报价不含增值税，适用的增值税将另行列明并加收。')
 function quote(type){
+ if(type==='one'){location.assign(portalUrl(1));return}
  const interpreting=['online','site'].includes(type)
- const request=products()[type]
- const topic=interpreting||['fair','trip','shop'].includes(type)?request:request+' · '+subjectName(subject)+' · '+(tariff()?.currency.toUpperCase()||market().toUpperCase())
+ const lessons=type==='group'||type==='advice'
+ const topic=products()[type]+(lessons?' · '+subjectName(subject):'')
  const fees=tariff()
- const details=fees&&type==='advice'?min(60)+' · '+amount(fees.mentoring):''
+ const details=fees&&type==='advice'?min(60)+' · '+amount(fees.mentoring)+' · ':''
  const instructions=interpreting?T(
-  'Para revisar mi agenda y cotizar, dime las fechas, el horario y la zona horaria, la ciudad o plataforma, los idiomas y el tipo de interpretación. Incluye el tema, el número de asistentes y los materiales disponibles.',
-  'To check my availability and prepare a quote, I need the dates, times, time zone, city or platform, languages, interpreting mode, topic, number of attendees and available materials.',
-  '请提供日期、时间、时区、城市或线上平台、语种、口译形式、主题、参会人数及相关资料，方便我确认档期和报价。'
- ):type==='group'?T('Dime tu nivel, qué quieres aprender, tu zona horaria y cuándo podrías tomar clase. Te aviso cuando haya un grupo compatible de 6 a 8 personas.','Send me your level, goals, time zone and availability. I’ll let you know when a group of 6–8 is a match.','请告诉我你的水平、学习目标、所在时区和方便上课的时间。凑齐 6 至 8 位水平和时间相近的同学后，我会通知你。'):
- type==='advice'?T('Cuéntame qué quieres practicar y en qué horario puedes. Confirmaremos la plataforma, la fecha y el precio antes del pago.','Tell me what you’d like to work on and when you’re available. We’ll confirm the platform, date and fee before payment.','请告诉我想练习的内容和方便上课的时间。付款前我们会确认上课平台、日期和费用。'):
- T('Cuéntame cuándo viajas y qué te gustaría poder hacer en chino. Te mando el programa, el precio y las opciones para empezar.','Tell me when you’re traveling and what you’d like to do in Mandarin. I’ll send you the syllabus, fee and options to get started.','请告诉我你的出行时间和想用中文完成的事。我会把课程大纲、价格和学习方式发给你。')
- const email='jorgebenitezpulido@gmail.com'
- const href=interpreting?'mailto:'+email+'?subject='+encodeURIComponent(topic):'https://wa.me/525562865300?text='+encodeURIComponent(T('Hola, Baimu. Me interesa ','Hi Baimu, I’m interested in ','白暮你好，我想了解一下')+topic)
- const contact=interpreting?`<a class="btn" href="${e(href)}">${email} ${i('up',18)}</a>`:ext(href,'WhatsApp · +52 55 6286 5300 '+i('up',17),'btn')
- const tax=interpreting?corporateTax():classTax()
- modal(request,`${details?'<b>'+details+'</b>':''}<p>${instructions}</p>${tax?'<p class="plan-note">'+tax+'</p>':''}${contact}<p>${T('WeChat','WeChat','微信')} · <b>Baimutongxue666</b></p>`,'inquiry')
+  'Reviso tu fecha y te envío una cotización por correo. Esta solicitud no reserva un horario ni genera un cobro.',
+  'I’ll check availability and email you a quote. This request does not hold a time or charge you.',
+  '我会确认档期并通过邮件发送报价。提交申请不会锁定时间或扣费。'
+ ):type==='group'?T('Te aviso por correo cuando haya un grupo de 6 a 8 personas de tu nivel con horarios compatibles. Enviar la solicitud no tiene costo.','I’ll email you when 6–8 students match your level and availability. There’s no charge to apply.','凑齐 6 至 8 位水平和时间相近的同学后，我会发邮件通知你。提交申请不收费。'):
+ type==='advice'?T('Te confirmo la fecha y el tema por correo antes de que pagues.','I’ll confirm the date and topic by email before you pay.','付款前我会通过邮件跟你确认时间和辅导内容。'):
+ T('Te envío el programa y el precio por correo. Aquí solo solicitas información.','I’ll email you the syllabus and fee. This is an inquiry only.','我会通过邮件发送课程大纲和费用。提交咨询不会扣费。')
+ const options={type,lang,subject}
+ modal(topic,`<p>${details}${instructions}</p>${interpreting?'<small>'+corporateTax()+'</small>':''}${requestForm({...options,T,e,zone,suggestion,contact:S.contact})}`,'inquiry')
+ const form=dialog.querySelector('#service-request')
+ form.onsubmit=async event=>{
+  event.preventDefault()
+  event.stopPropagation()
+  const submit=form.querySelector('[type=submit]'),feedback=form.querySelector('[role=alert]'),help=form.querySelector('a.link')
+  if(submit.disabled)return
+  const payload=requestPayload(options,new FormData(form))
+  const label=submit.textContent
+  submit.disabled=true
+  feedback.hidden=true
+  if(help)help.hidden=true
+  submit.textContent=T('Enviando…','Sending…','正在提交…')
+  const result=payload?await sendRequest(payload):{error:'invalid'}
+  if(!form.isConnected)return
+  if(result.id){
+   modal(T('Solicitud recibida','Request received','已收到申请'),`<b>${topic}</b><p>${T('Revisaré tus datos y te responderé por correo. Todavía no hay una reserva ni un cobro.','I’ll review your request and email you. You haven’t been booked or charged.','我会查看申请并通过邮件回复你。目前尚未预约，也未扣费。')}</p><small>${T('Referencia','Reference','申请编号')} · ${e(result.id)}</small>${btn('close',T('Listo','Done','完成'),'btn','check')}`)
+   return
+  }
+  feedback.textContent=result.error==='rate'?T('Has enviado varias solicitudes. Espera un poco antes de volver a intentarlo.','You’ve sent several requests. Wait a while before trying again.','提交过于频繁，请稍后重试。'):
+   result.error==='invalid'?T('Revisa el nombre, correo y demás campos. Incluye al menos cuatro caracteres en tu mensaje.','Check your name, email and other fields. Include at least four characters in your message.','请检查姓名、邮箱和其他信息。留言至少需要四个字符。'):
+   T('No se pudo confirmar el envío. Conservamos tus datos en el formulario.','We couldn’t confirm delivery. Your answers are still in the form.','暂时无法确认是否提交成功，表单内容已保留。')
+  feedback.hidden=false
+  if(help)help.hidden=result.error==='invalid'
+  submit.disabled=false
+  submit.textContent=label
+  ;(help&&!help.hidden?help:feedback).scrollIntoView({block:'nearest'})
+ }
 }
 
 function drawRates(){
@@ -103,19 +130,24 @@ function drawRates(){
  }
  for(const [k,v] of Object.entries(labels))$('#fee-'+k).textContent=v
  const selector=subject==='es'?`<b>${markets.intl}</b>`:`<div class="markets" role="group" aria-label="${T('Tarifa por región','Pricing region','价格地区')}">${Object.entries(markets).map(([k,label])=>`<button data-act="market:${k}" aria-pressed="${market()===k}">${label}</button>`).join('')}</div>`
+ const open=canBuy()
+ const oneLink=$('[data-study="alumno"][data-count="1"]')
+ if(oneLink)oneLink.innerHTML=(open?T('Comprar una clase','Buy one lesson','购买单节课'):T('Ver una clase','View one lesson','查看单节课'))+i('arrow',19)
  const row=(count,total)=>`<a class="plan-row" href="${e(portalUrl(count))}">
    <span>${lessons(+count)}<small>${total%count?'≈ ':''}${amount(total/count)} ${T('por clase','per lesson','/ 节')}</small></span>
    <strong>${amount(total)}</strong>${i('up',19)}</a>`
  const groups=(count,total)=>`<div class="plan-row"><span>${lessons(+count)}<small>${+count===8?T('1 mes','1 month','1 个月'):T('2 meses','2 months','2 个月')}</small></span><strong>${amount(total)}</strong></div>`
- section.innerHTML=`<div class="tariff-title"><span>${T('Precios de lanzamiento','Launch pricing','首期学费')} · ${subjectName(subject)}</span>${selector}</div>
+ const course=lang==='zh'?`<div class="subjects" role="group" aria-label="选择课程语言">${['zh','es'].map(code=>`<button type="button" class="subject" data-act="course:${code}" aria-pressed="${subject===code}">${subjectName(code)}</button>`).join('')}</div>`:''
+ section.innerHTML=`<div class="tariff-title"><span>${T('Precios de lanzamiento','Launch pricing','首期学费')} · ${subjectName(subject)}</span>${course}${selector}</div>
  <div class="price-sheet"><div class="individual">
   <img width="27" height="41" alt="" src="/sello.png">
   ${eyebrow(T('Uno a uno','One-on-one','一对一')+' · '+min(fees.lessonMinutes))}
   <h3>${T('Elige tu paquete','Choose your pack','选择课包')}</h3>
   <p>${subject==='es'?'换个场合，说法也会变。跟朋友说 “¿Me lo repites, porfa?”，跟客户说 “¿Me lo podría repetir, por favor?”。课堂上我们把两种说法都练熟。':T('Empezamos con una conversación real. Primero la escuchamos, luego la practicamos. Te corrijo los tonos y te dejo el pinyin para repasar.','We start with a real conversation. First we listen, then we try it together. I give you feedback on tones and pinyin to review later.','我们先听真实对话，再一起练习。我会帮你纠正声调，课后可以用拼音复习。')}</p>
   ${config.commercial?`<button type="button" class="avail-open" data-act="availability" aria-haspopup="dialog">${i('date',20)}<span>${T('Ver horarios disponibles','Check available times','查看可预约时段')}</span>${i('arrow',18)}</button>`:''}
-  <a class="try-booking" href="${portalUrl()}#guia">${i('play',17)}${T('Practica cómo reservar una clase','Try booking a lesson','模拟预约一节课')}</a>
+  ${open?`<p class="plan-note">${T('Elige cuántas clases quieres, entra a tu cuenta y paga en línea. Después reserva cada sesión en Mis clases.','Choose a lesson pack, sign in and pay online. Then book each session in My lessons.','选择课时数，登录后在线付款。然后在「我的课程」里逐节预约。')}</p>`:''}
   ${Object.entries(fees.plans).map(([n,t])=>row(n,t)).join('')}
+  <a class="try-booking" href="${e(portalUrl())}#guia">${i('play',17)}${T('Practica cómo reservar una clase','Try booking a lesson','模拟预约一节课')}</a>
  </div>
  <div class="group-sheet ink">
   ${eyebrow(T('Grupos de 6 a 8','Groups of 6–8','6 至 8 人小班')+' · '+min(60))}
@@ -165,7 +197,7 @@ function chooseSubject(value){
  subject=value
  for(const a of $$('a[data-study]'))a.href=a.dataset.study==='alumno'?portalUrl(a.dataset.count):'/estudio.html?lang='+lang+'&subject='+subject
  drawRates()
- const choices=$('.subjects')
+ const choices=$('.level .subjects')
  if(!choices)return
  const es=value==='es'
  for(const el of choices.querySelectorAll('button'))el.setAttribute('aria-pressed',el.dataset.act==='subject:'+value)
@@ -215,7 +247,7 @@ function openFaqAction({action,subject:course,market:region,count}){
   if(S.contact)location.href='mailto:'+S.contact
   return
  }
- if(['guide','portal','plan'].includes(action)){
+ if(['guide','portal','plan','checkout'].includes(action)){
   const url=new URL(portalUrl(count),location.href)
   url.searchParams.set('market',region)
   url.searchParams.set('subject',course)
@@ -302,7 +334,7 @@ function landing(){
  <div class="caption"><span lang="zh">你好</span><b></b>${T('México y China','Mexico & China','墨西哥和中国')}</div>
  <h1>${T('Chino para la','Mandarin for','学外语')}<br><em>${T('vida real.','real life.','用在生活里。')}</em></h1>
  <p>${e(S.intro[lang])}</p>
- <div class="row">${btn('classes',T('Explorar clases','Explore lessons','查看课程'))}<button data-act="clip" class="watch"><span>${i('play',16)}</span>${T('Ver un fragmento de clase','Watch a lesson clip','观看课堂片段')}</button></div>
+ <div class="row"><a class="btn" href="#tarifas">${T('Ver paquetes','View packs','查看课包')}${i('arrow',19)}</a><button data-act="clip" class="watch"><span>${i('play',16)}</span>${T('Ver un fragmento de clase','Watch a lesson clip','观看课堂片段')}</button></div>
  </div>
  <div class="base wrap"><div class="social">${soc()}</div><div class="slideTools">
  <span id="place"></span><span class="number"><b id="counter"></b><u></u>03</span>
@@ -351,7 +383,7 @@ function landing(){
  ${family()}
  ${creator()}
  <footer class="ink"><div class="wrap"><div class="foot"><div class="signature"><img src="/sello.png" alt="">LACHINO.</div><div class="links">${Object.entries(S.socials).map(([k,v])=>v?ext(v,e(k)+i('up',13)):'').join('')}</div></div>
- <div class="legal">© BÁIMÙ 白暮 ${new Date().getFullYear()} ${btn('policy',T('Privacidad y condiciones','Privacy and terms','隐私与条款'),'plain',null)} ${S.contact?'<a href="mailto:'+e(S.contact)+'">'+e(S.contact)+'</a>':''}<a href="/admin">${T('Administración','Admin','管理')}</a></div></div></footer>`
+ <div class="legal">© BÁIMÙ 白暮 ${new Date().getFullYear()} ${btn('faq',T('Preguntas frecuentes','FAQs','常见问题'),'plain',null)} ${btn('policy',T('Privacidad y condiciones','Privacy and terms','隐私与条款'),'plain',null)} ${S.contact?'<a href="mailto:'+e(S.contact)+'">'+e(S.contact)+'</a>':''}<a href="/admin">${T('Administración','Admin','管理')}</a></div></div></footer>`
  chooseSubject(subject)
  changeSlide(idx)
  watchEntrances()
@@ -388,7 +420,8 @@ dialog.addEventListener('cancel',ev=>{ev.preventDefault();close()})
 const demoText=()=>config.beta?`<div class="notice">${T('Beta privada. Usa un correo autorizado y solo tarjetas de prueba. Los avisos e invitaciones sí llegan a los buzones de prueba.','Private beta. Use an approved email and test cards only. Test inboxes will receive messages and invitations.','内部测试。请使用已获授权的邮箱和测试银行卡。测试邮箱将收到通知和邀请。')}</div>`:config.demo?`<div class="notice">${T('Simulación con horarios e importes de prueba. Usa datos ficticios. No se realizan cobros ni se envían correos o invitaciones.','Preview with simulated schedules and prices. Use sample data. No charges, emails or invitations will be sent.','演示中的时间和价格仅供测试。请使用虚构信息。不会扣款、发送邮件或邀请。')}</div>`:''
 function showBook(){
  const label={one:min(tariff()?.lessonMinutes??60),group:T('6 a 8','6–8','6–8 人'),advice:min(60)}
- modal(T('¿Qué quieres reservar?','What would you like to book?','你想预约什么？'),['one','group','advice','online','site'].map(k=>btn(k,products()[k]+'<small>'+(label[k]||T('Cotizar','Quote','报价'))+'</small>','service')).join('')+(subject==='zh'?bt('quiz',quizLabel()):''))
+ const packs=simulated()?'':btn('packs',T('Paquetes individuales','Private lesson packs','一对一课包')+'<small>4 · 8 · 12</small>','service')
+ modal(T('¿Qué quieres reservar?','What would you like to book?','你想预约什么？'),['one','group','advice','online','site'].map(k=>btn(k,products()[k]+'<small>'+(label[k]||T('Cotizar','Quote','报价'))+'</small>','service')+(k==='one'?packs:'')).join('')+(subject==='zh'?bt('quiz',quizLabel()):''))
 }
 function showClip(playOnOpen){
  const phrase='可不可以再便宜一点？'
@@ -772,6 +805,7 @@ async function act(value){
  if(['group','advice','one','site','online','shop'].includes(a)){screen(a);return}
  switch(a){
  case 'advisor':(await loadFaq()).open(true);break
+ case 'faq':(await loadFaq()).open(false);break
  case 'menu':$('#nav').classList.toggle('open');$('.hamb').setAttribute('aria-expanded',$('#nav').classList.contains('open'));break
  case 'lang':
   if(!k){$('#langs').hidden=!$('#langs').hidden;$('.lang').setAttribute('aria-expanded',!$('#langs').hidden)}
@@ -786,15 +820,18 @@ async function act(value){
   $('button[data-act="market:'+k+'"]').focus({preventScroll:true})
   break
  }
- case 'availability':stopAvailability=showAvailability({modal,dialog,T,locale:locale(),zone});break
+ case 'availability':stopAvailability=showAvailability({modal,dialog,T,locale:locale(),zone,portal:portalUrl()});break
+ case 'packs':close();$('#tarifas').scrollIntoView();break
  case 'quote':quote(k);break
+ case 'course':
  case 'subject':{
   chooseSubject(k)
   const url=new URL(location.href)
   if(k==='es')url.searchParams.set('subject',k)
   else url.searchParams.delete('subject')
-  url.hash='clases'
+  url.hash=a==='course'?'tarifas':'clases'
   history.replaceState({},'',url)
+  if(a==='course')$('button[data-act="course:'+k+'"]').focus({preventScroll:true})
   break
  }
  case 'prev':changeSlide(idx-1);break

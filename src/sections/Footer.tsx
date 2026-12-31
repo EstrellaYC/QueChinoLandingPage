@@ -1,4 +1,4 @@
-import { Instagram, Youtube, Music, Mail, Heart, Linkedin, Hash, MessageCircle, Users, MessageSquare } from 'lucide-react';
+import { Instagram, Youtube, Music, Mail, Heart, Linkedin, Hash, CalendarDays, Users, MessageSquare } from 'lucide-react';
 
 const socialLinks = [
   { icon: Instagram, href: 'https://www.instagram.com/baimuuuuu/', label: 'Instagram' },
@@ -84,8 +84,24 @@ export default function Footer() {
 
           {/* Contact */}
           <div>
-            <h4 className="text-white font-bold mb-4 text-sm sm:text-base">Contacto</h4>
+            <h4 className="text-white font-bold mb-4 text-sm sm:text-base">Clases y contacto</h4>
             <ul className="space-y-2 sm:space-y-3">
+              <li>
+                <a href="/baimu/?lang=es&faq=1" className="flex items-center gap-2 text-white/80 text-sm sm:text-base">
+                  <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                  Preguntas frecuentes
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/baimu/alumno.html?lang=es&subject=zh"
+                  className="flex items-center gap-2 transition-colors duration-300 text-sm sm:text-base"
+                  style={{ color: 'rgba(255,255,255,0.7)' }}
+                >
+                  <CalendarDays className="w-4 h-4" />
+                  Mis clases
+                </a>
+              </li>
               <li>
                 <a
                   href="mailto:baimuxd@gmail.com"
@@ -93,17 +109,7 @@ export default function Footer() {
                   style={{ color: 'rgba(255,255,255,0.7)' }}
                 >
                   <Mail className="w-4 h-4" />
-                  E-mail
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://wa.me/522283545551"
-                  className="flex items-center gap-2 transition-colors duration-300 text-sm sm:text-base"
-                  style={{ color: 'rgba(255,255,255,0.7)' }}
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  WhatsApp
+                  Soporte por correo
                 </a>
               </li>
               <li>

@@ -41,12 +41,13 @@ function lock(status){
  catalog=levels=lesson=level=track=done=quiz=null
  attempts.clear()
  const session=status===401||status===403
- const msg=status===401?T('Inicia sesión o crea tu cuenta de alumno para abrir los libros y practicar.','Sign in or create a student account to open the books and practice.','请先登录或注册学生账户，即可阅读教材并练习。'):
+ const msg=status===401?T('Entra con la cuenta que usaste al pagar tus clases. Los libros y ejercicios se habilitan cuando se confirma tu pago.','Sign in with the account you used to buy lessons. Books and exercises unlock once payment is confirmed.','请使用购买课程的账号登录。付款确认后即可使用教材和练习。'):
+ status===402?T('Los libros y ejercicios se desbloquean con el primer pago confirmado de clases. Si ya pagaste, revisa el estado en Mis clases antes de volver a comprar.','Your first confirmed lesson payment unlocks the books and exercises. Already paid? Check My lessons before buying again.','首次课程付款确认后即可使用教材和练习。若已付款，请先在“我的课程”中查看订单状态，以免重复支付。'):
  status===403?T('Necesitas un perfil de alumno activo. Completa tu registro en Mis clases o revisa si tu perfil está en pausa.','You need an active student profile. Finish registration in My lessons or check whether your profile is paused.','需要有效的学生档案。请在“我的课程”中完成注册或检查档案是否已暂停。'):
  T('No pudimos cargar la biblioteca. Vuelve a intentarlo en un momento.','The library could not load. Please try again shortly.','书架暂时无法加载，请稍后重试。')
  root.innerHTML=`<section class="gate wrap"><div class="eyebrow">${T('Acceso de alumnos','Student access','学生专区')}</div>
  <h1>${libraryLabel}</h1><p role="status">${msg}</p>
- ${session?mainLink(portal+'&amp;subject=zh&amp;library=1',status===401?T('Entrar o registrarme','Sign in or register','登录或注册'):T('Ver mi perfil','View my profile','查看档案')):`<button class="button" data-do="retry">${T('Reintentar','Try again','重试')}</button>`}</section>`
+ ${status===402?mainLink(portal,T('Ver clases y pagos','View lessons and payments','查看课程和付款')):session?mainLink(portal+'&amp;subject=zh&amp;library=1',status===401?T('Entrar o registrarme','Sign in or register','登录或注册'):T('Ver mi perfil','View my profile','查看档案')):`<button class="button" data-do="retry">${T('Reintentar','Try again','重试')}</button>`}</section>`
 }
 async function request(url,payload){
  const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(18000),...(payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{})})
@@ -176,6 +177,10 @@ function exercise(){
 }
 function finish(){
  const next=track[1][track[1].indexOf(lesson)+1]||(track[0]==='f'?firstMissing(level,level.lessons):null)
+ if(catalog.readOnly){
+  $('#finish').innerHTML=mainLink(next?'#'+link(level,next):trackHome(),next?nextLabel:title)
+  return
+ }
  $('#finish').innerHTML=done.has(id())?`<span class="complete">${icon('check',19)} ${saved}</span> ${mainLink(next?'#'+link(level,next):trackHome(),next?nextLabel:title)}`:
  `<button class="button" data-do="done">${T('Marcar como completada','Mark complete','标为已完成')} ${icon('check',19)}</button>`
 }
@@ -235,6 +240,7 @@ function exportNotes(){
  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 async function complete(button){
+ if(!catalog||catalog.readOnly)return
  button.disabled=true
  const session=catalog.account,unit=id()
  try{
@@ -246,7 +252,7 @@ async function complete(button){
    $('#status').textContent=T('Avance guardado.','Progress saved.','进度已保存。')
   }else if(!lesson)render()
  }catch(error){
-  if([401,403].includes(error.status))return lock(error.status)
+  if([401,402,403].includes(error.status))return lock(error.status)
   if(button.isConnected){
    button.disabled=false
    $('#status').textContent=T('No se guardó tu avance. Vuelve a intentarlo.','Progress was not saved. Please try again.','进度未保存，请重试。')
@@ -326,6 +332,6 @@ document.addEventListener('visibilitychange',async()=>{
    render()
    window.scrollTo(0,top)
   }
- }catch(e){if([401,403].includes(e.status))lock(e.status)}
+ }catch(e){if([401,402,403].includes(e.status))lock(e.status)}
 })
 start()

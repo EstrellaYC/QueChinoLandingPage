@@ -462,6 +462,9 @@ a.plan-row:hover svg{transform:translate(2px,-2px)}
 .rate-guide td{white-space:nowrap}
 .rate-guide p{font-size:14px;max-width:none;margin:14px 0 18px}
 .inquiry .in .btn{overflow-wrap:anywhere;gap:8px;padding-inline:10px;text-align:center}
+.request-privacy{text-decoration:underline;text-underline-offset:3px}
+.inquiry [role="alert"]{color:#81251e}
+.inquiry a[hidden]{display:none}
 .creator{display:grid;grid-template-columns:1fr 1fr;gap:8%;align-items:center;padding-block:clamp(50px,6vw,96px);border-top:1px solid var(--line)}
 .creator p{margin-top:17px;max-width:56ch}
 .creator .link{margin-top:14px}

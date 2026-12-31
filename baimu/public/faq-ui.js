@@ -31,6 +31,7 @@ export function installFaq({T,context,openAction}){
   const log=panel.querySelector('[role=log]'),input=panel.querySelector('input')
   const labels={
    plan:T('Ver mi paquete','View my pack','查看课包'),
+   checkout:T('Elegir y pagar','Choose and pay','选课并付款'),
    materials:T('Ver material','Study materials','查看资料'),
    'quote:trip':T('Preguntar por el curso','Ask about this course','咨询课程'),
    'quote:fair':T('Preguntar por el curso','Ask about this course','咨询课程'),
@@ -66,6 +67,7 @@ export function installFaq({T,context,openAction}){
    options.className='bm-choices'
    button(options,guide.label,()=>{log.replaceChildren();guide.start()})
    for(const q of [
+    T('¿Cómo compro mis clases?','How do I buy lessons?','怎么买课？'),
     T('¿Cuánto cuestan 12 clases?','How much for 12 lessons?','12 节一对一课多少钱？'),
     T('¿Qué horarios hay?','What times are available?','什么时候可以预约？'),
     T('¿Cómo se arma un grupo?','How do groups work?','小班如何开班？'),

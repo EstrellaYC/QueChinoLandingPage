@@ -25,6 +25,7 @@ const market=()=>preferred()==='es'?'intl':data?.student?.market||(data?.student
 const countChoice=[1,4,8,12].includes(Number(query.get('count')))?Number(query.get('count')):null
 const panelEntry=query.get('admin')==='1'
 const libraryEntry=query.get('library')==='1'&&!panelEntry
+let showChosenPack=!!countChoice&&!panelEntry&&!libraryEntry&&!query.has('paid')&&location.hash!=='#guia'
 const params=(language=lang)=>new URLSearchParams({lang:language,subject:preferred(),market:market(),...(panelEntry?{admin:1}:{}),...(libraryEntry?{library:1}:{}),...(countChoice?{count:countChoice}:{})}).toString()
 const libraryPath='/biblioteca.html?lang='+lang
 const portalPath=language=>'/alumno.html?'+params(language)
@@ -304,13 +305,15 @@ function dashboard(){
      <div id="sessions"></div>
      <div id="archive"></div>
     </section>
-    <a href="${libraryPath}" class="library-entry">${icon('book',26)}<div><h2>${T('Mi biblioteca','My library','我的书架')}</h2>
-    <span>${T('Libros y ejercicios de mandarín','Mandarin books and exercises','汉语教材与练习')}</span></div>${icon('arrow',23)}</a>
+    <div id="library-access"></div>
     <a href="${studyLink()}" class="study"><div>${icon('book',23)}<h2>${room}</h2>
     <span>${T('Practica entre clases','Practice between lessons','课后练习')}</span></div></a>${logoutLink()}
    </div>
   </div></div>`
  }
+ swap('#library-access',data.libraryAccess?`<a href="${libraryPath}" class="library-entry">${icon('book',26)}<div><h2>${T('Mi biblioteca','My library','我的书架')}</h2>
+    <span>${T('Libros y ejercicios de mandarín','Mandarin books and exercises','汉语教材与练习')}</span></div>${icon('arrow',23)}</a>`:
+    `<p class="empty">${T('La biblioteca se abre cuando se confirma tu primer pago de clases.','Your library opens when your first lesson payment is confirmed.','首次课程付款确认后即可使用书架。')}</p>`)
  const first=s.name.trim().split(/\s+/)[0]
  $('#greeting').textContent=T('Hola, '+first,'Hi, '+first,s.name+'，你好')
  $('#identity').textContent=[subject(s.subject),marketName(),s.email].filter(Boolean).join(' · ')
@@ -423,7 +426,7 @@ async function reload(force=false){
     return
    }
    if(version!==own)return
-   if(libraryEntry&&snapshot.signedIn&&snapshot.student&&!snapshot.student.paused){location.replace(libraryPath);return}
+   if(libraryEntry&&snapshot.signedIn&&snapshot.libraryAccess){location.replace(libraryPath);return}
    if(!online&&$('#modalError')?.textContent===msg.network)feedback('')
    const reset=!data||!!data.student!==!!snapshot.student||data.student?.email!==snapshot.student?.email||data.student?.subject!==snapshot.student?.subject||data.signedIn!==snapshot.signedIn||data.authMode!==snapshot.authMode||!!snapshot.student&&data.market!==snapshot.market
    const previous=data
@@ -445,9 +448,14 @@ async function reload(force=false){
     if(reset||force||previous.accountRef!==snapshot.accountRef)access()
    }else if(data.student){
     dashboard()
+    if(showChosenPack&&online&&!dialog.open&&!$('#guide')?.open){
+     showChosenPack=false
+     if(!pending()&&!data.purchases?.some(needsReview)&&!data.student.paused&&data.ready&&data.canBuy!==false&&availablePlans())plans()
+    }
     if(dialog.open){
-     if(mode==='buy'&&(pricesChanged(data,previous)||data.taxMode!==previous.taxMode||data.policy!==previous.policy))alertBox(T('Las condiciones cambiaron. Revisa la compra de nuevo.','Terms changed. Please review the purchase again.','购买条件已更新，请重新确认。'))
-     if(data.student.paused||!data.ready||mode==='buy'&&(data.canBuy===false||data.taxMode!==previous.taxMode||pending()||pricesChanged(data,previous)||data.policy!==previous.policy)){
+     const newTerms=previous?.student&&mode==='buy'&&(pricesChanged(data,previous)||data.taxMode!==previous.taxMode||data.policy!==previous.policy)
+     if(newTerms)alertBox(T('Las condiciones cambiaron. Revisa la compra de nuevo.','Terms changed. Please review the purchase again.','购买条件已更新，请重新确认。'))
+     if(data.student.paused||!data.ready||mode==='buy'&&(data.canBuy===false||pending()||newTerms)){
       dialog.close()
      }else if(mode==='calendar'){
       if(!data.lessons.some(o=>o.id===calendarLesson?.id&&o.start===calendarLesson.start&&o.end===calendarLesson.end&&o.status==='confirmed'&&Date.parse(o.start)>Date.now())){

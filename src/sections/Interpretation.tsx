@@ -140,11 +140,11 @@ export default function Interpretation() {
             <div className="bg-white rounded-3xl shadow-brand-lg p-8 lg:p-10">
 
               <a
-                href="https://wa.me/522283545551"
+                href="/baimu/?lang=es#interpretacion"
                 className="group w-full px-8 py-4 text-white font-bold rounded-full transition-all duration-300 hover:shadow-xl flex items-center justify-center gap-2"
                 style={{ backgroundColor: '#503733' }}
               >
-                Solicitar servicio
+                Ver tarifas y cotizar
                 <ArrowRight className="w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" />
               </a>
 
