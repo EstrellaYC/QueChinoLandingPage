@@ -179,10 +179,10 @@ async function gProcess(g,order){
   const call=gCaller(latest.config)
   const guarded=async(path,options={})=>{
    if(options.body?.start?.dateTime){
-    // A delayed retry must not occupy a conflicting external meeting.
-    const until=iso(Date.parse(order.end)+600000)
-    const busy=await googleBusy(call,order.start,until)
-    gRequire(!busy.some(block=>overlaps(block,{start:order.start,end:until})))
+    // Recheck the exact booked interval. A personal event starting when
+    // the lesson ends must not prevent creation of its Meet link.
+    const busy=await googleBusy(call,order.start,order.end)
+    gRequire(!busy.some(block=>overlaps(block,order)))
     const row=await db.prepare("SELECT body FROM docs WHERE id=? AND kind='order'").bind(order.id).first()
     const current=row&&JSON.parse(row.body)
     gRequire(current?.googleVersion===order.googleVersion&&current?.start===order.start&&current?.status==='paid')

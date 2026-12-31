@@ -48,6 +48,12 @@ export async function resolveIdentity(req,env){
  const reference=accountReference(user.id)
  const admin=env.BAIMU_ADMIN_ID?env.BAIMU_ADMIN_ID===user.id:
    !!env.BAIMU_OWNER_DIGEST&&hash(reference)===env.BAIMU_OWNER_DIGEST
+ // A password login is not a verified contact. Only show it to its owner
+ // in the private dashboard, never as a student or receipt address.
+ if(admin&&new URL(req.url).pathname==='/baimu/api/admin'){
+  const auth=await lookup(env.DB,'SELECT login FROM auth_users WHERE id=?',user.id)
+  user.teacherEmail=auth?.login?.startsWith('email:')?auth.login.slice(6):user.email
+ }
  return {...user,reference,admin}
 }
 async function session(req,db,user,res){

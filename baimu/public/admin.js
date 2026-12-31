@@ -410,12 +410,11 @@ function googleSettings(){
         box('google-uri',el('code',{},g.redirectUri),btn('Copiar URL',copyUri,'button light','copy'))),
       el('li',{},'Descarga el archivo JSON del cliente web. Selecciónalo aquí desde Descargas. Es privado, evita compartirlo por chat.',
         box('google-upload',file,btn('Conectar con Google',()=>manage('start',true),'button yellow','open'))),
-      el('li',{},'Elige ',el('strong',{},g.preferredAccount||'la cuenta de tu calendario principal'),'. Acepta los permisos de disponibilidad y eventos. Al volver, busca «Conectado» y toca «Verificar conexión».')),
+      el('li',{},'Elige ',el('strong',{},g.preferredAccount||'tu cuenta personal de Gmail'),'. Acepta los permisos de disponibilidad y eventos. Al volver, busca «Conectado» y toca «Verificar conexión».')),
     txt('En una app externa de Google en modo de prueba, la autorización de Calendar caduca a los siete días.'))
   panel.append(heading('Google Calendar y Meet',googleStatus()),
-    txt(!g.configured&&!g.connected?'La agenda del sitio funciona por sí sola. Si no llevas un calendario personal, bloquea tus compromisos desde Agenda y agrega un enlace de reunión a cada clase.':'Reprograma las clases en el portal y revisa cualquier cambio hecho directamente en Google.'),
-    txt('Con Google puedes descontar horas ocupadas de tu calendario principal, sincronizar clases y generar enlaces de Meet.'),
-    txt('Google te pedirá permiso para consultar tu disponibilidad y gestionar eventos de tus calendarios propios. Báimù usa el principal y solo modifica sus propias citas. El alumno entra desde su portal.'))
+    txt(!g.configured&&!g.connected?'Mientras conectas Google, entra en Agenda → Turnos por fecha y toca la hora que quieras bloquear. Para un día completo, usa «Días bloqueados» más abajo y guarda los cambios.':'Reprograma las clases desde el portal. Los compromisos nuevos no cancelan las reservas existentes.'),
+    txt('Google solicita permiso para consultar tu disponibilidad y gestionar eventos en los calendarios que te pertenecen. Báimù usa el principal para sincronizar sus propias citas y crear enlaces de Meet. Tus alumnos no ven los detalles de tus eventos personales.'))
   if(!g.connected&&g.preferredAccount)panel.append(txt('Cuenta recomendada · '+g.preferredAccount))
   if(g.account||g.checkedAt)panel.append(box('pills',g.account&&el('strong',{},g.account),
     Number.isFinite(g.checkedAt)&&g.checkedAt>0&&el('small',{},'Última comprobación · '+when(g.checkedAt))))
@@ -985,7 +984,7 @@ function weeklyHours(s){
   return box('panel',heading('Horario semanal',chip(count+(count===1?' turno':' turnos'),'paid')),
    el('strong',{},days+' · '+(s.zone==='America/Mexico_City'?'Ciudad de México':s.zone)),
    box('pills',times.map(h=>chip(h))),
-   txt('Cada clase dura '+privateMinutes()+' minutos. '+(db.google?.connected?'Se excluyen reservas, días bloqueados y horas ocupadas en tu calendario principal. Reprograma desde el portal y revisa los cambios externos.':'Bloquea turnos puntuales aquí o días completos en Ajustes. Tu horario semanal se conserva.')),
+   txt('Cada clase dura '+privateMinutes()+' minutos. '+(db.google?.connected?'Crea un evento «Ocupado» en tu calendario principal de Google. De 17:00 a 19:00 se bloquean las clases de las 17:00 y las 18:00. Para cerrar la fecha completa, elige «Todo el día» y «Ocupado». Se conservan las reservas anteriores.':'Bloquea turnos puntuales aquí o días completos en Ajustes. Tu horario semanal se conserva.')),
    btn('Gestionar turnos por fecha',()=>{
      const target=document.querySelector('.slot-filter')
      target?.focus({preventScroll:true})
@@ -1047,7 +1046,8 @@ function slotPanel(){
   }
   draw()
   return el('section',{class:'panel slot-panel',id:'turnos','aria-label':'Turnos por fecha'},
-    heading('Turnos por fecha',filter),txt('Horario de '+zoneName+'. Toca un turno libre para bloquearlo solo ese día. Toca uno bloqueado para quitar el bloqueo.'),
+    heading('Turnos por fecha',filter),txt('Horario de '+zoneName+'. Toca un turno para bloquearlo o desbloquearlo solo en esa fecha.'),
+    db.google?.connected&&txt('Las horas ocupadas en Google se ocultan. «Solo bloqueados» muestra los turnos que bloqueaste aquí.'),
     box('pills',!slotError&&chip(free.size+(free.size===1?' libre':' libres'),'paid'),chip(blocked.size+(blocked.size===1?' bloqueado':' bloqueados'),'review')),
     slotError&&alertLine(slotError),content)
 }
@@ -1192,7 +1192,10 @@ function settings() {
     }else if(db.ready&&!demo&&(!next.contact||Object.values(next.policy).some(p=>!p))&&!confirm('Falta el correo o alguna condición. Si guardas, se cerrarán las ventas. ¿Continuar?'))return
     act({action:'settings',settings:next},message)
   }
-  return db.commercial&&db.google?box('stack',googleSettings(),form):form
+  const teacher=db.teacherEmail&&box('panel',heading('Cuenta docente'),
+    el('strong',{style:'overflow-wrap:anywhere'},db.teacherEmail),
+    txt('Usa este correo para entrar al panel de Báimù. Puedes conectar una cuenta distinta para Google Calendar y Meet.'))
+  return db.commercial?box('stack',teacher,db.google&&googleSettings(),form):form
 }
 async function init(){
   try{

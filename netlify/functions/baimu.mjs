@@ -45,7 +45,8 @@ export default async function baimu(req,context){
   if(process.env.BAIMU_STORAGE!=='postgres'){
    if(url.origin==='https://www.quechino.com'&&/^\/baimu\/api\/(?:google\/(?:start|callback|check|disconnect)|portal|config|availability|admin|slots|study)$/.test(path)){
     env.PAYMENT_MODE='live'
-    env.GOOGLE_TEACHER_EMAIL=process.env.BAIMU_GOOGLE_TEACHER_EMAIL||'baimu@quechino.com'
+    // Pick the teacher's personal account in Google. Never publish the address in Git.
+    env.GOOGLE_TEACHER_EMAIL=process.env.BAIMU_GOOGLE_TEACHER_EMAIL||''
     try{
      env.GOOGLE_VAULT_KEY=process.env.BAIMU_GOOGLE_VAULT_KEY||
       await calendarKey(getStore({name:'baimu-private-calendar-v1',consistency:'strong'}))

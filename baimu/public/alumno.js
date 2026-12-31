@@ -187,7 +187,7 @@ function profileForm(){
 }
 function panelAccess(email){
  const title=T('Panel docente','Teacher dashboard','教师后台')
- const ownerNote=T('Inicia sesión con tu cuenta de trabajo. Si es tu primera vez, crea tu cuenta y guarda el código de recuperación en privado.','Sign in with your work account. If you are new, create your account and keep the recovery code private.','请使用工作账号登录。首次访问请先注册并妥善保管恢复码。')
+ const ownerNote=T('Entra con la cuenta de Báimù que tiene acceso docente. Si ya tienes el panel abierto en otro dispositivo, consulta tu correo en Ajustes → Cuenta docente.','Sign in with your Báimù teacher account. If you have the dashboard open on another device, check your email under Ajustes → Cuenta docente.','请使用有教师权限的 Báimù 账号登录。如果你已在其他设备上登录后台，可在「Ajustes → Cuenta docente」查看登录邮箱。')
  const refNote=T('Esta cuenta aún no tiene acceso al panel. Para identificarla durante la configuración, copia únicamente la referencia que empieza por QC-.','This account does not yet have dashboard access. To identify it during setup, copy only the reference starting with QC-.','此账号还没有后台权限。设置时只需复制以 QC- 开头的账号编号。')
  const detail=data.signedIn?`<div class="recovery-save">
  <p>${refNote}</p><code class="account-ref" dir="ltr">${esc(data.accountRef)}</code>

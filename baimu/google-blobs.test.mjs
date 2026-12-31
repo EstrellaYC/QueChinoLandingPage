@@ -5,6 +5,8 @@ import {blobApp} from './blob-store.mjs'
 import {livePackages} from './live-packages.mjs'
 import {tariffs} from './tariffs.mjs'
 import {calendarKey} from './calendar-vault.mjs'
+import {googleSyncEvent} from './google-events.mjs'
+import {instant,range} from './scheduling.mjs'
 
 test('Blobs · dos arranques simultáneos conservan una sola clave de Calendar fuera del archivo de alumnos',async()=>{
  let value=null
@@ -274,4 +276,123 @@ test('Blobs · se respeta la disponibilidad y Meet se crea y reprograma solo des
  assert.deepEqual(dashboard.orders.map(o=>[o.start,o.meet]),[[second,meet]])
  assert.deepEqual(calls.writes.map(w=>[w.method,w.committed]),[['POST',true],['PATCH',true]])
  assert.equal(calls.writes[1].body.conferenceData,undefined)
+})
+
+// Choose whole weekdays well inside the booking horizon, using the school's
+// local dates even when the evening sessions fall on the next UTC day.
+const zone='America/Mexico_City'
+const localDay=new Intl.DateTimeFormat('sv-SE',{timeZone:zone})
+const weekday=slot=>localDay.format(new Date(slot))
+const minutesAfter=(start,minutes)=>new Date(Date.parse(start)+minutes*60000).toISOString()
+async function linkedStudent(t){
+ const f=await fixture(t)
+ const result=await f.finish((await f.start()).searchParams.get('state'))
+ assert.equal(result.headers.get('location'),origin+'/baimu/admin?google=connected#ajustes')
+ await buyLesson(f)
+ return f
+}
+
+test('Calendar · un miércoles ocupado de 17 a 19 oculta las clases de 17 y 18 y permite reservar a las 19',async t=>{
+ const now=Math.floor(Date.now()/3600000)*3600000+15*60000
+ t.mock.method(Date,'now',()=>now)
+ const f=await linkedStudent(t)
+ const initial=await f.portal()
+ const day=initial.slots.map(weekday).find(d=>new Date(d+'T12:00:00Z').getUTCDay()===3&&initial.slots.filter(s=>weekday(s)===d).length===6)
+ assert.ok(day)
+ const [five,six,seven]=[17,18,19].map(h=>instant(day,h,zone))
+ f.calls.blocks=[{start:five,end:seven}]
+ for(const start of [five,six]){
+  const result=await f.send('portal',f.student,{action:'book',start,goal:'',subject:'zh',market:'mx'})
+  assert.equal(result.status,409)
+  assert.equal((await result.json()).error,'busy')
+ }
+ const expected=initial.slots.filter(s=>s!==five&&s!==six)
+ assert.deepEqual((await f.read('availability')).slots,expected)
+ const after=await f.portal()
+ assert.deepEqual(after.slots,expected)
+ assert.equal(after.student.balance,1)
+ assert.ok(after.slots.includes(seven))
+ await f.portal({action:'book',start:seven,subject:'zh',market:'mx',goal:'Practicar'})
+ const {lessons,student}=await f.portal()
+ assert.equal(lessons[0].start,seven)
+ assert.equal(lessons[0].meet,meet)
+ assert.equal(student.balance,0)
+})
+
+test('Blobs · un evento de todo el día en CDMX cierra las seis horas, una cita solo las horas solapadas',async t=>{
+ // Keep the simulated cache expiry away from the hourly booking cutoff.
+ let now=Math.floor(Date.now()/3600000)*3600000+15*60000
+ t.mock.method(Date,'now',()=>now)
+ const f=await linkedStudent(t)
+ const preview=await f.portal()
+ const day=weekday(preview.slots[12]),other=weekday(preview.slots[18])
+ const flight=range(day,day,zone)
+ const hours=preview.slots.filter(start=>weekday(start)===day)
+ assert.deepEqual(hours,[9,10,11,17,18,19].map(hour=>instant(day,hour,zone)))
+ const ten=instant(other,10,zone),eleven=instant(other,11,zone)
+ const visit={start:minutesAfter(ten,45),end:minutesAfter(eleven,5)}
+ f.calls.blocks=[{...flight,summary:'private-flight',location:'private-destination'},visit]
+ const count=f.calls.busy.length
+ // A schedule on screen can predate the flight. Revalidate the last local
+ // hour before charging a lesson, even with an unexpired freeBusy cache.
+ const rejected=await f.send('portal',f.student,{action:'book',start:hours.at(-1),goal:'',subject:'zh',market:'mx'})
+ assert.equal(rejected.status,409)
+ assert.equal((await rejected.json()).error,'busy')
+ assert.ok(f.calls.busy.length>count)
+ const restricted=preview.slots.filter(slot=>!hours.includes(slot)&&slot!==ten&&slot!==eleven)
+ const feed=await f.read('availability'),student=await f.portal()
+ assert.deepEqual(feed.slots,restricted)
+ assert.deepEqual(student.slots,restricted)
+ assert.equal(student.student.balance,1)
+ assert.deepEqual(student.lessons,[])
+ assert.deepEqual(Object.keys(feed).sort(),['lessonMinutes','ready','slots','zone'])
+ const visible=JSON.stringify([feed,student,await f.read('config')])
+ for(const secret of [email,'private-flight','private-destination',flight.start,flight.end,visit.start,visit.end]){
+  assert.equal(visible.includes(secret),false)
+  assert.equal(f.store.contains(secret),false)
+ }
+ // A cancelled event or one marked Free disappears from Google's busy list.
+ f.calls.blocks=[]
+ now+=15000
+ assert.deepEqual((await f.read('availability')).slots,preview.slots)
+ assert.deepEqual((await f.portal()).slots,preview.slots)
+ assert.deepEqual(f.calls.writes,[])
+})
+
+test('Blobs · una cita de 10 a 11 permite crear Meet de 9 a 10 y moverlo de 11 a 12',async t=>{
+ const f=await linkedStudent(t)
+ const day=weekday((await f.portal()).slots[12])
+ const [nine,ten,eleven]=[9,10,11].map(h=>instant(day,h,zone))
+ const personal={start:ten,end:eleven}
+ f.calls.blocks=[personal]
+ await f.portal({action:'book',start:nine,goal:'',subject:'zh',market:'mx'})
+ const booked=await f.portal()
+ const [lesson]=booked.lessons
+ assert.equal(lesson.meet,meet)
+ assert.equal(lesson.end,ten)
+ assert.ok(!booked.slots.includes(ten)&&booked.slots.includes(eleven))
+ const move={action:'move',id:lesson.id,previousStart:nine,start:eleven,subject:'zh',market:'mx'}
+ f.calls.blocks=[personal,{start:minutesAfter(eleven,15),end:minutesAfter(eleven,30)}]
+ assert.equal((await f.send('portal',f.student,move)).status,409)
+ assert.equal((await f.portal()).lessons[0].start,nine)
+ assert.deepEqual(f.calls.writes.map(w=>w.method),['POST'])
+ f.calls.blocks=[personal]
+ await f.portal(move)
+ const moved=await f.portal()
+ assert.equal(moved.lessons[0].start,eleven)
+ assert.equal(moved.lessons[0].meet,meet)
+ assert.equal(moved.student.balance,0)
+ assert.deepEqual(f.calls.writes.map(w=>w.method),['POST','PATCH'])
+})
+
+test('Calendar · una cita sin la marca privada de Báimù jamás se modifica aunque coincida el identificador',async()=>{
+ const order={id:'b'.repeat(48),googleStart:'2030-01-02T15:00:00Z',start:'2030-01-03T15:00:00Z',end:'2030-01-03T16:00:00Z'}
+ const methods=[]
+ const existing=async(path,options)=>{
+  methods.push(options.method||'GET')
+  return {id:'baimu'+order.id,status:'confirmed',summary:'Báimù · Clase individual',visibility:'private',etag:'"test"',
+   start:{dateTime:order.googleStart},end:{dateTime:minutesAfter(order.googleStart,60)}}
+ }
+ await assert.rejects(googleSyncEvent(existing,order),{status:409})
+ assert.deepEqual(methods,['GET'])
 })

@@ -61,7 +61,7 @@ function configure(b){
  configure(b);return settings
 }
 
-async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAddress,isOwner,accountRef,records,changes,payment,orderId,started,attempt,publicBlocks,google}){
+async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAddress,teacherEmail,isOwner,accountRef,records,changes,payment,orderId,started,attempt,publicBlocks,google}){
  // A single owner manages both environments. Never use test credit or test
  // reservations in the commercial calendar, even when sales are paused.
  const ledgerMode=pay.test?'test':'live'
@@ -212,6 +212,7 @@ async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAdd
  if(!post&&path==='/api/slots')return {slots:await available(),vacancies:[],standby:[]}
  if(admin){
   if(!post)return {...base,google:gInfo,policyDraft,stripeAccount:env.STRIPE_ACCOUNT_LABEL||'',stripeStatus:{webhook:!!env.STRIPE_WEBHOOK_SECRET,checkout:!!pay.key||Object.keys(pay.links).length===8,tax:pay.taxMode},paymentReviews:all('paymentReview').filter(r=>!r.resolvedAt),students:portal.students(),orders:orders(),cohorts:[],suggestions:[],pendingMail:0,
+   teacherEmail:isOwner?teacherEmail:undefined,
    services:{stripe:!!(pay.enabled&&(pay.key||Object.keys(pay.links).length)),calendar:gInfo.connected&&!gInfo.issue,email:false}}
   if(b.action==='setSlotBlock'){
    const start=str(b.start,40)
