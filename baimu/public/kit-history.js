@@ -8,7 +8,7 @@ export function addHistory({T, row, node}){
  }
  const background=node('background')
  const bio=T(
-  'Soy de Xalapa, Veracruz. Empecé a estudiar mandarín en México en 2018. Antes de mi primer viaje a China en 2024, ya había trabajado como asistente e intérprete del director regional de ventas de OPPO México (2020–2022) y como especialista en cadena de suministro para Latinoamérica en Huawei (2022–2023). También he trabajado como intérprete en plantas industriales.',
+  'Acá en México. Soy de Xalapa, Veracruz, y empecé a estudiar mandarín en 2018. La primera vez que pisé China fue en 2024 y para entonces ya había trabajado en dos empresas chinas. En OPPO México fui asistente e intérprete del director regional de ventas (2020–2022). Luego me fui a Huawei como especialista en cadena de suministro para Latinoamérica (2022–2023). También he trabajado como intérprete en plantas industriales.',
   'I’m from Xalapa, Veracruz. I started learning Mandarin in Mexico in 2018. Before my first trip to China in 2024, I worked as assistant and interpreter to OPPO Mexico’s regional sales director (2020–2022) and as a Latin America supply chain specialist at Huawei (2022–2023). I’ve also interpreted on factory floors.',
   '我来自墨西哥韦拉克鲁斯州的哈拉帕，2018 年在墨西哥开始学中文。2024 年第一次去中国之前，我曾担任 OPPO 墨西哥区域销售总监的助理兼口译员（2020 至 2022 年），后来在华为负责拉美供应链业务（2022 至 2023 年）。我也做过工厂现场口译。'
  )

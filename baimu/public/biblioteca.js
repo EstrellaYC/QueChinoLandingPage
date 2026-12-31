@@ -121,7 +121,7 @@ function field(p,i){
 }
 function bridgeCard(b){
  return `<section class="bridge">
- <div class="eyebrow">${T('Del español al mandarín','From Spanish to Mandarin','从西班牙语到汉语')}</div>
+ <div class="eyebrow">${T('¿Cómo lo dirías en mandarín?','From Spanish to Mandarin','从西班牙语到汉语')}</div>
  <h2 lang="es">${esc(b.title)}</h2><p lang="es">${esc(b.explanation)}</p>
  ${reveal(b.model)}
  <p lang="es"><b>Compara con <span lang="zh">${esc(b.contrast)}</span></b></p><p lang="es">${esc(b.why)}</p>

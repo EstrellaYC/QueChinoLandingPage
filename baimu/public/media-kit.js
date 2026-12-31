@@ -18,7 +18,7 @@ set('number',T('2M+','2M+','200 万+'))
 set('label',T('vistas promedio al mes en short form','average monthly views on short-form videos','短视频月均播放量'))
 set('work',T('Colaboraciones','Selected work','合作案例'))
 set('formats',T('Formatos','Ways to collaborate','合作形式'))
-set('story',T('De Xalapa a China','From Xalapa to China','从哈拉帕到中国'))
+set('story',T('¿Y tú dónde aprendiste chino?','From Xalapa to China','从哈拉帕到中国'))
 set('overview',T('Mi comunidad','My community','我的社交平台'))
 function row(id,title,text){
  const block=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p')
