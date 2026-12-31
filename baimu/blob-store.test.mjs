@@ -62,6 +62,39 @@ test('La referencia de la cuenta solo identifica al titular y no funciona como c
  assert.equal((await read(differentBrowser)).isOwner,true)
 })
 
+test('Blobs · los dos profesores conservan acceso y cada sesión solo ve su propio correo de ingreso',async t=>{
+ const store=fakeStore()
+ const read=async id=>(await send(store,'portal?admin=1',null,id)).json()
+ const users=[]
+ for(const name of ['first','second','other']){
+  const id=cookie(await send(store,'account',student(name)))
+  const info=await read(id)
+  assert.equal(info.loginEmail,student(name).email)
+  assert.equal(info.isOwner,false)
+  assert.equal((await portal(store,id)).loginEmail,undefined)
+  users.push({id,name,ref:info.accountRef})
+ }
+ const digest=ref=>createHash('sha256').update(ref).digest('hex')
+ env.BAIMU_OWNER_DIGEST=digest(users[0].ref)
+ env.BAIMU_ADDITIONAL_OWNER_DIGEST=digest(users[1].ref)
+ env.GOOGLE_VAULT_KEY='a'.repeat(64)
+ t.after(()=>{delete env.BAIMU_OWNER_DIGEST;delete env.BAIMU_ADDITIONAL_OWNER_DIGEST;delete env.GOOGLE_VAULT_KEY})
+ for(const {id,name} of users.slice(0,2)){
+  assert.equal((await read(id)).isOwner,true)
+  const panel=await send(store,'admin',null,id)
+  assert.equal(panel.status,200)
+  const admin=await panel.json()
+  assert.equal(admin.teacherEmail,student(name).email)
+  assert.equal(admin.loginEmail,undefined)
+  assert.equal((await send(store,'google/check',{},id)).status,503)
+ }
+ assert.equal((await read('')).loginEmail,undefined)
+ assert.equal((await read(users[2].id)).isOwner,false)
+ assert.equal((await send(store,'google/check',{},users[2].id)).status,403)
+ assert.equal((await send(store,'admin?admin=1&ref='+users[1].ref,null,users[2].id)).status,403)
+ assert.equal((await send(store,'admin',null,'baimu_session='+users[1].ref)).status,403)
+})
+
 test('Blobs · altas simultáneas conservan ambas cuentas y los perfiles quedan aislados',async()=>{
  const store=fakeStore()
  const [a,b]=await Promise.all([send(store,'account',student('ada')),send(store,'account',student('leo'))])

@@ -180,6 +180,8 @@ export default {
     else await repair
    }
    const result=await transact(ctx)
+   if(req.method==='GET'&&path==='/api/portal'&&params.admin==='1'&&identity?.loginEmail)
+    result.loginEmail=identity.loginEmail
    return json(result)
   }catch(e){
    if(!e.status)console.error('Unable to complete request',e.name)

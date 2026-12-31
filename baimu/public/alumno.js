@@ -216,6 +216,7 @@ function panelAccess(email){
  const ownerNote=T('Entra con la cuenta de Báimù que tiene acceso docente. Si ya tienes el panel abierto en otro dispositivo, consulta tu correo en Ajustes → Cuenta docente.','Sign in with your Báimù teacher account. If you have the dashboard open on another device, check your email under Ajustes → Cuenta docente.','请使用有教师权限的 Báimù 账号登录。如果你已在其他设备上登录后台，可在「Ajustes → Cuenta docente」查看登录邮箱。')
  const refNote=T('Esta cuenta aún no tiene acceso al panel. Para identificarla durante la configuración, copia únicamente la referencia que empieza por QC-.','This account does not yet have dashboard access. To identify it during setup, copy only the reference starting with QC-.','此账号还没有后台权限。设置时只需复制以 QC- 开头的账号编号。')
  const detail=data.signedIn?`<div class="recovery-save">
+ <p id="panel-session" hidden></p>
  <p>${refNote}</p><code class="account-ref" dir="ltr">${esc(data.accountRef)}</code>
  ${action('copyRef',T('Copiar referencia','Copy reference','复制账号编号'),'btn yellow')}
  <p id="ref-status" role="status"></p>
@@ -226,6 +227,11 @@ function panelAccess(email){
  ${detail}
  <a class="plain" href="/alumno.html?lang=${lang}">${T('Ir a mis clases','Go to my lessons','前往我的课程')}</a>
  </div></div></section>`
+ if(data.signedIn&&!data.isOwner&&typeof data.loginEmail==='string'&&data.loginEmail.trim()){
+  const session=$('#panel-session')
+  session.textContent=T('Sesión iniciada con','Signed in as','当前登录账号')+' · '+data.loginEmail.trim()
+  session.hidden=false
+ }
 }
 function access(){
  const email=$('#account [name=email]')?.value
@@ -507,7 +513,7 @@ async function reload(force=false){
    if(reset){dialog.close();app.innerHTML='';window.scrollTo(0,0)}
    header()
    if(panelEntry){
-    if(reset||force||codeOptionsChanged||previous.accountRef!==snapshot.accountRef)access()
+    if(reset||force||codeOptionsChanged||previous.accountRef!==snapshot.accountRef||previous.loginEmail!==snapshot.loginEmail)access()
    }else if(data.student){
     dashboard()
     if(showChosenPack&&online&&!dialog.open&&!$('#guide')?.open){

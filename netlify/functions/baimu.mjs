@@ -35,6 +35,7 @@ export default async function baimu(req,context){
     store:()=>getStore({name:'baimu-ai-v1',consistency:'strong'})})
   }
   const env={BAIMU_ORIGIN:origin,BAIMU_ADMIN_ID:process.env.BAIMU_ADMIN_ID,
+   BAIMU_ADDITIONAL_OWNER_DIGEST:url.origin==='https://www.quechino.com'?'4624fe4ef2b9dc329c6cecf30a51db449db220a5777cf4eae4becb76265588af':'',
    BAIMU_OWNER_DIGEST:process.env.BAIMU_OWNER_DIGEST||
     (url.origin==='https://www.quechino.com'?'bb1bf7b1623b8dd3470bb229eed946a4d0d861d03cd73a6c539e1da05c44c2b6':'')}
   // Bind lessons to the instructor's calendar, independent of dashboard access.

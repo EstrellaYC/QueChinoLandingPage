@@ -47,15 +47,18 @@ export async function resolveIdentity(req,env){
  const user=await lookup(env.DB,'SELECT u.id, u.email, u.login FROM auth_sessions s JOIN auth_users u ON s.actor=u.id AND s.revision=u.revision WHERE s.id=? AND s.expires>?',hash(token),Date.now())
  if(!user)return null
  const reference=accountReference(user.id)
- const admin=env.BAIMU_ADMIN_ID?env.BAIMU_ADMIN_ID===user.id:
-   !!env.BAIMU_OWNER_DIGEST&&hash(reference)===env.BAIMU_OWNER_DIGEST
+ const digest=hash(reference)
+ const admin=(env.BAIMU_ADMIN_ID?env.BAIMU_ADMIN_ID===user.id:env.BAIMU_OWNER_DIGEST===digest)||
+  env.BAIMU_ADDITIONAL_OWNER_DIGEST===digest
  // A password login is not a verified contact. Only show it to its owner
  // in the private dashboard, never as a student or receipt address.
  const passwordLogin=user.login.startsWith('email:')
  const result={id:user.id,email:user.email,reference,admin}
  if(passwordLogin&&!user.email)result.emailVerificationPending=true
- if(admin&&new URL(req.url).pathname==='/baimu/api/admin')
-  result.teacherEmail=passwordLogin?user.login.slice(6):user.email
+ const url=new URL(req.url),loginEmail=passwordLogin?user.login.slice(6):user.email
+ if(admin&&url.pathname==='/baimu/api/admin')result.teacherEmail=loginEmail
+ if(req.method==='GET'&&url.pathname==='/baimu/api/portal'&&url.searchParams.get('admin')==='1')
+  result.loginEmail=loginEmail
  return result
 }
 async function session(req,db,user,res){
