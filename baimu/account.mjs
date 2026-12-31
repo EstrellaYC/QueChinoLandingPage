@@ -1,6 +1,7 @@
 import {randomBytes,createHash,timingSafeEqual,scrypt} from 'node:crypto'
 import {promisify} from 'node:util'
 import {authorizeURL,exchangeIdentity,socialProviders} from './social.mjs'
+import {emailCodesReady,issueMailCode,consumeMailCode} from './mail-codes.mjs'
 
 const derive=promisify(scrypt)
 const random=(n=32)=>randomBytes(n).toString('hex')
@@ -43,18 +44,19 @@ export const accountReference=id=>'QC-'+hash('quechino/baimu/account/v1/'+id).sl
 export async function resolveIdentity(req,env){
  const token=getCookie(req,tokenName)
  if(!token)return null
- const user=await lookup(env.DB,'SELECT u.id, u.email FROM auth_sessions s JOIN auth_users u ON s.actor=u.id AND s.revision=u.revision WHERE s.id=? AND s.expires>?',hash(token),Date.now())
+ const user=await lookup(env.DB,'SELECT u.id, u.email, u.login FROM auth_sessions s JOIN auth_users u ON s.actor=u.id AND s.revision=u.revision WHERE s.id=? AND s.expires>?',hash(token),Date.now())
  if(!user)return null
  const reference=accountReference(user.id)
  const admin=env.BAIMU_ADMIN_ID?env.BAIMU_ADMIN_ID===user.id:
    !!env.BAIMU_OWNER_DIGEST&&hash(reference)===env.BAIMU_OWNER_DIGEST
  // A password login is not a verified contact. Only show it to its owner
  // in the private dashboard, never as a student or receipt address.
- if(admin&&new URL(req.url).pathname==='/baimu/api/admin'){
-  const auth=await lookup(env.DB,'SELECT login FROM auth_users WHERE id=?',user.id)
-  user.teacherEmail=auth?.login?.startsWith('email:')?auth.login.slice(6):user.email
- }
- return {...user,reference,admin}
+ const passwordLogin=user.login.startsWith('email:')
+ const result={id:user.id,email:user.email,reference,admin}
+ if(passwordLogin&&!user.email)result.emailVerificationPending=true
+ if(admin&&new URL(req.url).pathname==='/baimu/api/admin')
+  result.teacherEmail=passwordLogin?user.login.slice(6):user.email
+ return result
 }
 async function session(req,db,user,res){
  const token=random(),prev=getCookie(req,tokenName)
@@ -63,7 +65,19 @@ async function session(req,db,user,res){
  await db.batch(jobs)
  return cookie(req,res,tokenName,token,lifetime)
 }
-async function passwordRoute(req,db,ip){
+// Never authorize password resets using a legacy, unverified login address.
+// Existing accounts may opt into recovery by email from their own session.
+async function mailBinding(req,env,purpose,email){
+ const user=await lookup(env.DB,'SELECT id,email,revision FROM auth_users WHERE login=?','email:'+email)
+ if(purpose==='signup')return user?null:'new'
+ if(purpose==='verify'){
+  const identity=await resolveIdentity(req,env)
+  if(!user||!identity?.emailVerificationPending||identity.id!==user.id)return null
+ }else if(!user||user.email!==email)return null
+ return {id:user.id,revision:user.revision}
+}
+async function passwordRoute(req,env,ip){
+ const db=env.DB
  if(req.method!=='POST')return fail('invalid',405)
  if(req.headers.get('origin')!==new URL(req.url).origin)return fail('invalid',403)
  if(!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||''))return fail('invalid',415)
@@ -81,11 +95,43 @@ async function passwordRoute(req,db,ip){
   return cookie(req,reply({ok:true}),tokenName,'',0)
  }
  const email=typeof body?.email==='string'?body.email.trim().toLowerCase():''
- if(!['signup','signin','recover'].includes(action)||email.length>254||!/^[^\s@<>,;\x00-\x1f]+@[^\s@<>,;\x00-\x1f]+\.[^\s@<>,;\x00-\x1f]+$/.test(email)||
-   typeof password!=='string'||password.length<12||password.length>128)return fail('invalid')
+ if(!['signup','signin','recover','requestCode','verifyEmail'].includes(action)||email.length>254||
+   !/^[^\s@<>,;\x00-\x1f]+@[^\s@<>,;\x00-\x1f]+\.[^\s@<>,;\x00-\x1f]+$/.test(email))return fail('invalid')
+ const login='email:'+email
+ if(action==='requestCode'){
+  const {purpose,lang}=body
+  if(!['signup','recover','verify'].includes(purpose)||lang!=null&&!['es','en','zh'].includes(lang))return fail('invalid')
+  if(!emailCodesReady(env)||typeof env.sendAfterCommit!=='function')return fail('unavailable',503)
+  if(!await limit(db,'mail-ip:'+ip,20,600)||!await limit(db,'mail-recipient:'+email,5,3600))return fail('rate',429)
+  await clean(db)
+  const binding=await mailBinding(req,env,purpose,email)
+  if(purpose==='verify'&&!binding)return fail('credentials',401)
+  const sent=await issueMailCode(env,{purpose,email,lang},binding)
+  return sent?reply(sent):fail('rate',429)
+ }
+ if(action!=='verifyEmail'&&(typeof password!=='string'||password.length<12||password.length>128))return fail('invalid')
+ const useCode=action==='verifyEmail'||action==='signup'&&(env.REQUIRE_EMAIL_CODES||emailCodesReady(env)||body.otp!==undefined)||
+  action==='recover'&&body.otp!==undefined
+ if(useCode){
+  if(!emailCodesReady(env))return fail('unavailable',503)
+  if(!await limit(db,'code-ip:'+ip,40,600)||!await limit(db,'code-recipient:'+email,20,600))return fail('rate',429)
+  const purpose=action==='verifyEmail'?'verify':action
+  const binding=await mailBinding(req,env,purpose,email)
+  if(!await consumeMailCode(env,purpose,email,binding,body.otp))return fail('otp',401)
+  if(purpose==='verify'){
+   const verified=await lookup(db,"UPDATE auth_users SET email=?,recovery='' WHERE id=? AND revision=? AND login=? AND email='' RETURNING id",
+    email,binding.id,binding.revision,login)
+   return verified?reply({ok:true}):fail('otp',401)
+  }
+  const value=await passwordDigest(password)
+  const account=purpose==='signup'?
+   await lookup(db,"INSERT INTO auth_users(id,login,email,password,recovery,revision,created) VALUES(?,?,?,?,'',1,?) ON CONFLICT(login) DO NOTHING RETURNING id,revision",random(),login,email,value,Date.now()):
+   await lookup(db,"UPDATE auth_users SET password=?,recovery='',revision=revision+1 WHERE id=? AND revision=? AND login=? AND email=? RETURNING id,revision",value,binding.id,binding.revision,login,email)
+  if(!account)return fail('account',409)
+  return session(req,db,account,reply({ok:true}))
+ }
  if(!await limit(db,'ip:'+ip,36,600)||!await limit(db,'login:'+email,10,600))return fail('rate',429)
  await clean(db)
- const login='email:'+email
  // A password address is a login identifier only. It cannot identify the owner,
  // populate a verified contact, or claim another provider's profile.
  if(action==='signup'){
@@ -122,7 +168,7 @@ function portalReturn(url){
 }
 export async function accountRoute(req,env,ip){
  const url=new URL(req.url),db=env.DB
- if(url.pathname==='/baimu/api/account')return passwordRoute(req,db,ip)
+ if(url.pathname==='/baimu/api/account')return passwordRoute(req,env,ip)
  const match=/^\/baimu\/api\/account\/(facebook|google|wechat)(\/callback)?$/.exec(url.pathname)
  if(!match||!socialProviders(env).includes(match[1]))return fail('unavailable',404)
  if(req.method!=='GET')return fail('invalid',405)

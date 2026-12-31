@@ -2,6 +2,7 @@ import core from './dist/server/index.js'
 import {resolveIdentity,accountRoute} from './account.mjs'
 import {socialProviders} from './social.mjs'
 import {serviceRequests} from './requests.mjs'
+import {emailCodesReady} from './mail-codes.mjs'
 import {libraryRoute,libraryAccess} from './library.mjs'
 
 const error=status=>Response.json({error:status===503?'unavailable':'closed'},{status,headers:{'Cache-Control':'no-store'}})
@@ -11,14 +12,23 @@ export async function app(req,env,execution={}){
  if(env.BAIMU_ORIGIN!==url.origin || (url.protocol!=='https:'&&url.hostname!=='127.0.0.1'))return error(403)
  try{
   if(url.pathname==='/baimu/api/requests')return await serviceRequests(req,env.DB,await resolveIdentity(req,env),execution.ip||'unknown')
-  if(/^\/baimu\/api\/account(?:\/|$)/.test(url.pathname))return await accountRoute(req,env,execution.ip||'unknown')
+  if(/^\/baimu\/api\/account(?:\/|$)/.test(url.pathname)){
+   let deliver
+   const result=await accountRoute(req,{...env,sendAfterCommit:task=>{deliver=task}},execution.ip||'unknown')
+   if(result.ok&&deliver){
+    if(execution.sendAfterCommit)execution.sendAfterCommit(deliver)
+    else await deliver()
+   }
+   return result
+  }
   if(/^\/baimu\/api\/library(?:\/|$)/.test(url.pathname))return await libraryRoute(req,env,await resolveIdentity(req,env))
   url.pathname=url.pathname.slice(6)||'/'
   if(url.pathname.startsWith('//'))return error(404)
   const protectedRoute=/^\/(?:admin(?:\/|\.html)?$|api\/(?:portal|admin|slots|google|study)(?:\/|$))/.test(url.pathname)
   const identity=protectedRoute?await resolveIdentity(req,env):null
   const inner=new Request(url,{method:req.method,headers:req.headers,body:req.body,duplex:'half',signal:req.signal})
-  return await core.fetch(inner,{...env,BASE_PATH:'/baimu',PROVIDERS:socialProviders(env),
+  const {RESEND_API_KEY,MAIL_CODE_SECRET,...web}=env
+  return await core.fetch(inner,{...web,EMAIL_CODES:emailCodesReady(env),EMAIL_VERIFICATION_PENDING:!!identity?.emailVerificationPending,BASE_PATH:'/baimu',PROVIDERS:socialProviders(env),
    LIBRARY_ACCESS:student=>libraryAccess(env,identity,student)},execution,identity)
  }catch{
   return error(503)

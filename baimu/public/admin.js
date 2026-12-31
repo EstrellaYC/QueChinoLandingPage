@@ -492,6 +492,7 @@ function googleLesson(order){
 function integrations(){
   if(db.commercial)return box('panel',heading('Conexiones'),box('pills',
     db.google?.configured||db.google?.connected?chip('Google Calendar · '+(db.services.calendar?'Activo':'Revisar'),db.services.calendar?'paid':'review'):chip('Agenda interna · Activa','paid'),chip('Stripe · '+(db.stripeAccount?db.stripeAccount+' · ':'')+(db.services.stripe?'Configurado':'Pendiente'),db.services.stripe?'paid':'quoted'),
+    chip('Códigos por correo · '+(db.services.email?'Configurados':'Pendientes'),db.services.email?'paid':'quoted'),
     chip('Acceso de administrador','paid')),
     !db.settings.approved&&page!=='ajustes'&&txt('Revisa el correo de contacto, la disponibilidad y las condiciones en los tres idiomas.'),
     db.stripeStatus&&box('pills',

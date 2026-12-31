@@ -10,7 +10,7 @@ export function exampleBalance(example){
  return example.pack - (example.step>=3?1:0)
 }
 
-export function installGuide({dialog,T,preferred,subjects,lessons,countOptions,studyLink,lessonMinutes,hasProfile,pack}){
+export function installGuide({dialog,T,preferred,subjects,lessons,countOptions,studyLink,lessonMinutes,hasProfile,pack,codesEnabled=()=>false}){
  const times=[
   T('Martes · 10:00','Tuesday · 10:00','周二 · 10:00'),
   T('Jueves · 17:00','Thursday · 17:00','周四 · 17:00'),
@@ -80,7 +80,7 @@ export function installGuide({dialog,T,preferred,subjects,lessons,countOptions,s
    <div class="guide-progress" aria-hidden="true">${titles.map((_,i)=>`<span class="${i<=n?'seen':''}"></span>`).join('')}</div>
    <p id="guide-context">${T('Práctica sin cobros ni reservas reales','Practice only. No charges or real bookings.','仅供练习，不扣费、不实际预约')}</p>
    <h2 tabindex="-1" id="guide-title">${titles[n]}</h2>
-   <p>${prompts[n]}</p>
+   <p>${n===0&&codesEnabled()?T('Al registrarte, confirma tu correo con los seis dígitos que recibas y crea una contraseña. Después solo necesitas tu correo y contraseña para entrar. Elige tu idioma y tarifa y pulsa «Abrir mi perfil».','When you sign up, enter the six digits from your email and create a password. After that, just sign in with your email and password. Choose your language and pricing, then select “Open my profile”.','注册时请输入邮件中的六位验证码并设置密码。之后用邮箱和密码登录即可。选择学习语言和价格方案，点击“进入个人主页”。'):prompts[n]}</p>
    <div class="guide-example">${exercise()}</div>
    <div class="guide-footer">
     ${n?`<button class="btn ghost" type="button" data-tour="back">${back}</button>`:''}

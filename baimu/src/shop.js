@@ -214,7 +214,7 @@ async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAdd
  if(admin){
   if(!post)return {...base,google:gInfo,policyDraft,stripeAccount:env.STRIPE_ACCOUNT_LABEL||'',stripeStatus:{webhook:!!env.STRIPE_WEBHOOK_SECRET,checkout:!!pay.key||Object.keys(pay.links).length===8,tax:pay.taxMode},paymentReviews:all('paymentReview').filter(r=>!r.resolvedAt),students:portal.students(),orders:orders(),cohorts:[],suggestions:[],pendingMail:0,
    teacherEmail:isOwner?teacherEmail:undefined,
-   services:{stripe:!!(pay.enabled&&(pay.key||Object.keys(pay.links).length)),calendar:gInfo.connected&&!gInfo.issue,email:false}}
+   services:{stripe:!!(pay.enabled&&(pay.key||Object.keys(pay.links).length)),calendar:gInfo.connected&&!gInfo.issue,email:!!env.EMAIL_CODES}}
   if(b.action==='setSlotBlock'){
    const start=str(b.start,40)
    check(typeof b.blocked==='boolean'&&Number.isFinite(Date.parse(start))&&iso(Date.parse(start))===start)
@@ -278,7 +278,9 @@ async function handle({path,post,b,env,actor,pay,params={},origin,admin,emailAdd
   const view=await portal.portal(false,{},params.lang,params)
   const pending=view.pendingUrl&&all('pack').find(p=>p.studentId===s?.id&&p.url===view.pendingUrl)
   if(!enabledMarkets[market]||pending&&(pending.taxMode!==pay.taxMode||pending.policyVersion!==settings.changedAt))delete view.pendingUrl
-  return {...view,libraryAccess:await canReadLibrary(),taxMode:pay.taxMode,policyVersion:settings.changedAt||0,beta:pay.test,authMode:'account',isOwner:!!isOwner,accountRef,providers:env.PROVIDERS||[],signedIn:!!actor,canBuy:!!enabledMarkets[market]&&!s?.paused}
+  return {...view,libraryAccess:await canReadLibrary(),taxMode:pay.taxMode,policyVersion:settings.changedAt||0,beta:pay.test,authMode:'account',isOwner:!!isOwner,accountRef,
+   emailCodes:!!env.EMAIL_CODES,emailVerificationPending:!!env.EMAIL_CODES&&!!env.EMAIL_VERIFICATION_PENDING,
+   providers:env.PROVIDERS||[],signedIn:!!actor,canBuy:!!enabledMarkets[market]&&!s?.paused}
  }
  if(b.action==='register'){
   check(['es','zh'].includes(b.subject)&&languages.includes(b.lang))

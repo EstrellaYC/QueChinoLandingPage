@@ -1,7 +1,7 @@
 import {icon} from './icons.js'
 import {lessonCalendar} from './lesson-calendar.js'
 import {installGuide} from './guia.js'
-import {accountRequest, accountViews} from './acceso.js'
+import {accountRequest,accountViews,cleanOtp,emailChallenge,emailCountdown} from './acceso.js'
 
 const $=s=>document.querySelector(s)
 const app=$('#app'), dialog=$('#modal').parentElement
@@ -83,6 +83,30 @@ if(socialError){
  history.replaceState(null,'',url.pathname+url.search+url.hash)
 }
 const account=accountViews({T,esc,legal,action})
+let challenge=null,codeTimer
+const codesEnabled=()=>data?.emailCodes===true
+const mayVerify=()=>codesEnabled()&&data.signedIn&&data.emailVerificationPending===true
+const authView=email=>account.view(accessMode,data.providers,email,codesEnabled(),challenge)
+const verifyEmailLabel=T('Verificar mi correo','Verify my email','验证我的邮箱')
+const verificationLink=()=>mayVerify()?action('verifyEmail',verifyEmailLabel,'plain verify-email','','data-online'):''
+function clearChallenge(){
+ clearTimeout(codeTimer)
+ challenge=null
+}
+function updateCodeClock(){
+ clearTimeout(codeTimer)
+ const delay=account.clock($('#account'),challenge)
+ setLocks()
+ if(delay)codeTimer=setTimeout(updateCodeClock,delay)
+}
+function verifyEmail(previousEmail=''){
+ if(!mayVerify())return
+ mode='verify'
+ const form=account.view('verify',[],previousEmail,true,challenge)
+ if(dialog.open)$('#body').innerHTML=form
+ else modal(verifyEmailLabel,form)
+ updateCodeClock()
+}
 let timer, reading, version=0
 function secureLink(url,stripe=false){
  try{
@@ -183,6 +207,7 @@ function profileForm(){
   ${marketPicker}${legal()}
   <p id="formError" role="alert" hidden></p>
   <button class="btn yellow" type="submit" data-online>${T('Abrir mi perfil','Open my profile','进入个人主页')}</button>
+  ${verificationLink()}
   ${logoutLink()}
  </form>`
 }
@@ -195,7 +220,7 @@ function panelAccess(email){
  ${action('copyRef',T('Copiar referencia','Copy reference','复制账号编号'),'btn yellow')}
  <p id="ref-status" role="status"></p>
  <p>${T('La referencia no da acceso por sí sola. Nunca compartas tu contraseña ni tu código de recuperación.','The reference alone cannot grant access. Keep your password and recovery code private.','仅凭此编号无法获得权限。请勿分享密码或恢复码。')}</p>
- ${logoutLink()}</div>`:`<p>${ownerNote}</p>${account.view(accessMode,data.providers,email)}`
+ ${verificationLink()}${logoutLink()}</div>`:`<p>${ownerNote}</p>${authView(email)}`
  app.innerHTML=`<section id="welcome"><div class="wrap entrance"><div class="paper signin">
  <div class="kicker">Báimù · 白暮</div><h1>${title}</h1>
  ${detail}
@@ -204,8 +229,8 @@ function panelAccess(email){
 }
 function access(){
  const email=$('#account [name=email]')?.value
- if(panelEntry)return panelAccess(email)
- const content=data.signedIn?profileForm():account.view(accessMode,data.providers,email)
+ if(panelEntry){panelAccess(email);updateCodeClock();return}
+ const content=data.signedIn?profileForm():authView(email)
  app.innerHTML=`<section id="welcome"><div class="wrap entrance"><div class="paper signin">
  <div class="guide-row"><div class="kicker">${T('Portal del alumno','Student portal','学员中心')}</div>${guideEntry()}</div>
  <h1>${portal}</h1>
@@ -217,6 +242,7 @@ function access(){
  ${taxNote()?'<p>'+taxNote()+'</p>':''}
  <div class="pricing" aria-live="polite">${availablePlans()?countOptions.map(n=>`<div class="paper" ${n===countChoice?'aria-current="true"':''}><div class="row"><b>${lessons(n)}</b><strong>${cost(data.plans[n])}</strong></div><small>${duration(n)}</small><span>${unitLabel(n)}</span></div>`).join(''):`<p>${msg.closed}</p>`}</div></div>`
  if(socialError){socialError=false;feedback(account.issues.social)}
+ updateCodeClock()
 }
 async function authenticate(args){
  if(busy||savingCode)return
@@ -225,8 +251,28 @@ async function authenticate(args){
  reading=null
  feedback('')
  setLocks()
+ let focusCode=false
  try{
   const result=await accountRequest(args)
+  if(args.action==='requestCode'){
+   if(args.purpose==='verify'&&(!dialog.open||mode!=='verify'))return
+   const resending=challenge&&$('#account [name=otp]')
+   challenge=emailChallenge(args,result)
+   if(resending){
+    resending.value=''
+    updateCodeClock()
+   }else if(args.purpose==='verify')verifyEmail()
+   else access()
+   focusCode=true
+   return
+  }
+  clearChallenge()
+  if(args.action==='verifyEmail'){
+   dialog.close()
+   alertBox(T('Correo verificado. Ya puedes recuperar tu contraseña por correo.','Email verified. You can now reset your password by email.','邮箱已验证。现在可以通过邮箱重置密码。'))
+   await reload(true)
+   return
+  }
   accessMode='signin'
   const signout=args.action==='signout'
   if(signout){
@@ -251,10 +297,19 @@ async function authenticate(args){
   await reload(true)
   if(!signout&&online&&!data?.signedIn)feedback(account.issues.unavailable)
  }catch(error){
-  const code=args.action==='recover'&&error.message==='credentials'?'recovery':error.message
+  const code=error.message==='credentials'&&args.purpose==='verify'?'address':
+   args.action==='recover'&&args.recoveryCode&&error.message==='credentials'?'recovery':error.message
   const issue=Object.hasOwn(account.issues,code)?account.issues[code]:Object.hasOwn(msg,code)?msg[code]:msg.network
   feedback(issue)
- }finally{busy=false;setLocks()}
+  if(code==='otp'){
+   const field=$('#account [name=otp]')
+   if(field){field.value='';focusCode=true}
+  }
+ }finally{
+  busy=false
+  setLocks()
+  if(focusCode)$('#account [name=otp]')?.focus()
+ }
 }
 const bookLabel=T('Reservar clase','Book a lesson','预约课程')
 const buyLabel=T('Agregar clases','Add lessons','购买课时')
@@ -298,7 +353,7 @@ function dashboard(){
   app.innerHTML=`<div class="wrap dashboard">
   <div class="identity"><div class="guide-row"><div class="kicker">${portal}</div>${guideEntry()}</div><h1 id="greeting"></h1><p id="identity"></p></div>
   <div class="workspace">
-   <aside><section id="balance" class="paper"></section><div id="awaiting"></div><div id="past"></div></aside>
+   <aside><section id="balance" class="paper"></section><div id="awaiting"></div><div id="verify-email"></div><div id="past"></div></aside>
    <div class="timeline">
     <section class="paper calendar"><div class="row"><h2>${T('Mi agenda','My schedule','我的日程')}</h2>${action('retry',retryLabel,'plain')}</div>
      <p class="timezone">${icon('clock',17)}${esc(zone.replaceAll('_',' '))}</p>
@@ -324,6 +379,7 @@ function dashboard(){
  ${!pending()&&availablePlans()&&data.ready&&data.canBuy!==false?action('buy',buyLabel,s.balance?'btn dark':'btn yellow','plus',`data-online ${!data.ready?'data-blocked':''}`):''}
  ${data.ready||data.student.paused?'':`<p>${msg.closed}</p>`}</div>`)
  swap('#awaiting',pending()?pendingView():'')
+ swap('#verify-email',verificationLink())
  const list=[...data.lessons].sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))
  const upcoming=list.filter(o=>Date.parse(o.end)>Date.now())
  const past=list.slice(0,list.length-upcoming.length).reverse()
@@ -431,6 +487,12 @@ async function reload(force=false){
    const reset=!data||!!data.student!==!!snapshot.student||data.student?.email!==snapshot.student?.email||data.student?.subject!==snapshot.student?.subject||data.signedIn!==snapshot.signedIn||data.authMode!==snapshot.authMode||!!snapshot.student&&data.market!==snapshot.market
    const previous=data
    data=snapshot
+   const codeOptionsChanged=previous?.emailCodes!==data.emailCodes||previous?.emailVerificationPending!==data.emailVerificationPending
+   if(reset||!codesEnabled()||challenge?.purpose==='verify'&&!mayVerify()){
+    clearChallenge()
+    if(!codesEnabled()&&accessMode==='legacy')accessMode='recover'
+    if(mode==='verify'&&dialog.open)dialog.close()
+   }
    if(checkoutReturn&&data.student&&!pending()){
     checkoutReturn=false
     const url=new URL(location.href)
@@ -445,14 +507,14 @@ async function reload(force=false){
    if(reset){dialog.close();app.innerHTML='';window.scrollTo(0,0)}
    header()
    if(panelEntry){
-    if(reset||force||previous.accountRef!==snapshot.accountRef)access()
+    if(reset||force||codeOptionsChanged||previous.accountRef!==snapshot.accountRef)access()
    }else if(data.student){
     dashboard()
     if(showChosenPack&&online&&!dialog.open&&!$('#guide')?.open){
      showChosenPack=false
      if(!pending()&&!data.purchases?.some(needsReview)&&!data.student.paused&&data.ready&&data.canBuy!==false&&availablePlans())plans()
     }
-    if(dialog.open){
+    if(dialog.open&&mode!=='verify'){
      const newTerms=previous?.student&&mode==='buy'&&(pricesChanged(data,previous)||data.taxMode!==previous.taxMode||data.policy!==previous.policy)
      if(newTerms)alertBox(T('Las condiciones cambiaron. Revisa la compra de nuevo.','Terms changed. Please review the purchase again.','购买条件已更新，请重新确认。'))
      if(data.student.paused||!data.ready||mode==='buy'&&(data.canBuy===false||pending()||newTerms)){
@@ -468,7 +530,7 @@ async function reload(force=false){
       }else updateTimes()
      }
     }
-   }else if(reset||force||previous.ready!==data.ready||previous.taxMode!==data.taxMode||previous.policy!==data.policy||String(previous.providers)!==String(data.providers)||pricesChanged(data,previous))access()
+   }else if(reset||force||codeOptionsChanged||previous.ready!==data.ready||previous.taxMode!==data.taxMode||previous.policy!==data.policy||String(previous.providers)!==String(data.providers)||pricesChanged(data,previous))access()
   }catch{
    if(version===own){
     online=false
@@ -515,11 +577,30 @@ document.addEventListener('click',async ev=>{
  const b=ev.target.closest('[data-do]')
  if(!b||busy)return
  switch(b.dataset.do){
-  case 'signin':case 'signup':case 'recover':
+  case 'verifyEmail':
+   if(mayVerify()){clearChallenge();verifyEmail();$('#account [name=email]')?.focus()}
+   break
+  case 'editEmail':{
+   if(!challenge)break
+   const {purpose,email}=challenge
+   clearChallenge()
+   if(purpose==='verify')verifyEmail(email)
+   else access()
+   $('#account [name=email]')?.focus()
+   break
+  }
+  case 'resend':
+   if(challenge&&online&&codesEnabled()&&!emailCountdown(challenge).retry){
+    await authenticate({action:'requestCode',email:challenge.email,purpose:challenge.purpose,lang})
+   }
+   break
+  case 'signin':case 'signup':case 'recover':case 'legacy':
+   if(accessMode===b.dataset.do&&challenge)break
+   clearChallenge()
    accessMode=b.dataset.do
    access()
    setLocks()
-   if(accessMode==='recover')$('#account [name=email]').focus()
+   if(accessMode==='recover'||accessMode==='legacy')$('#account [name=email]').focus()
    else $('.account-tab[aria-pressed=true]').focus({preventScroll:true})
    break
   case 'password':account.reveal();break
@@ -558,10 +639,22 @@ document.addEventListener('submit',ev=>{
  if(busy||!online)return
  const f=ev.target, v=Object.fromEntries(new FormData(f))
  if(f.id==='account'){
-  if(accessMode!=='signin'&&(v.password.length<12||v.password.length>128))return feedback(account.issues.password)
-  if(accessMode==='signup'&&!v.privacy)return
-  return authenticate({action:accessMode,email:v.email.trim(),password:v.password,
-   ...(accessMode==='recover'?{recoveryCode:v.recoveryCode.trim()}:{})})
+  const purpose=f.dataset.mode,email=v.email.trim()
+  if(purpose==='signup'&&!challenge&&!v.privacy)return
+  if(purpose==='verify'&&!mayVerify())return
+  if(codesEnabled()&&['signup','recover','verify'].includes(purpose)){
+   if(!challenge)return authenticate({action:'requestCode',purpose,email,lang})
+   const otp=cleanOtp(v.otp)
+   if(challenge.purpose!==purpose||email!==challenge.email||emailCountdown(challenge).expired)return feedback(account.issues.otp)
+   if(!/^[0-9]{6}$/.test(otp))return feedback(account.issues.six)
+   if(purpose==='verify')return authenticate({action:'verifyEmail',email,otp})
+   if(v.password.length<12||v.password.length>128)return feedback(account.issues.password)
+   return authenticate({action:purpose,email,password:v.password,otp})
+  }
+  if(purpose!=='signin'&&(v.password.length<12||v.password.length>128))return feedback(account.issues.password)
+  const recovery=purpose==='recover'||purpose==='legacy'
+  return authenticate({action:recovery?'recover':purpose,email,password:v.password,
+   ...(recovery?{recoveryCode:v.recoveryCode.trim()}:{})})
  }
  if(f.id==='register')return submit({action:'register',name:v.name.trim(),subject:preferred(),market:market(),lang,zone})
  if(f.id==='buy'&&v.accept&&data.ready&&data.canBuy!==false&&!pending()&&availablePlans())return submit({action:'buy',lang,taxMode:data.taxMode,policyVersion:data.policyVersion,count:plan,unitPrice:data.unitPrice,amount:data.plans[plan],lessonMinutes:data.lessonMinutes,subject:preferred(),market:market(),accept:true})
@@ -585,18 +678,34 @@ document.addEventListener('change',ev=>{
  if(field.id==='day'){activeDay=field.value;selected='';updateTimes();$('#day').focus()}
  if(field.name==='start'){selected=field.value;feedback('');updateSelection()}
 })
+document.addEventListener('input',event=>{
+ if(event.target.name==='otp')event.target.value=cleanOtp(event.target.value).replace(/[^0-9]/g,'').slice(0,6)
+})
+document.addEventListener('paste',event=>{
+ if(event.target.name!=='otp'||!event.clipboardData)return
+ const value=cleanOtp(event.clipboardData.getData('text'))
+ if(/^[0-9]{6}$/.test(value)){event.preventDefault();event.target.value=value}
+})
 dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()})
+dialog.addEventListener('close',()=>{
+ if(mode==='verify'&&!dialog.open){clearChallenge();$('#modal').replaceChildren();mode=''}
+})
 document.documentElement.lang=lang==='zh'?'zh-CN':lang
 document.title=portal+' · Báimù 白暮'
 $('#home').href='/?lang='+lang
 installGuide({dialog:$('#guide'),T,preferred,subjects,lessons,countOptions,
  studyLink:subject=>'/estudio.html?'+new URLSearchParams({lang,subject}),
- lessonMinutes:()=>data?.lessonMinutes||60,hasProfile:()=>!!data?.student,pack:countChoice||4})
+ lessonMinutes:()=>data?.lessonMinutes||60,hasProfile:()=>!!data?.student,pack:countChoice||4,codesEnabled})
 reload()
 window.addEventListener('beforeunload',event=>{
  if(savingCode){event.preventDefault();event.returnValue=true}
 })
 window.addEventListener('pagehide',()=>{
+ if(challenge){
+  const form=$('#account')
+  if(form?.elements.otp)form.elements.otp.value=''
+  if(form?.elements.password)form.elements.password.value=''
+ }
  // A restored tab must never redisplay a one-time code from the back/forward cache.
  if(!savingCode)return
  $('.recovery-save')?.remove()
@@ -604,7 +713,7 @@ window.addEventListener('pagehide',()=>{
  savingCode=false
  data=null
 })
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(challenge)updateCodeClock();reload()}})
 window.addEventListener('pageshow',ev=>{if(ev.persisted)reload()})
 window.addEventListener('focus',()=>reload())
 window.addEventListener('online',()=>reload())

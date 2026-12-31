@@ -267,6 +267,14 @@ dialog::backdrop{background:#11110ebe;backdrop-filter:blur(5px)}
 .account-divider{display:flex;align-items:center;gap:12px;justify-content:center;font-size:.9rem;color:var(--muted)}
 .account-divider:before,.account-divider:after{content:'';height:1px;flex:1;background:var(--line)}
 .signin #account{margin-top:16px;gap:13px}
+#account input[readonly]{background:var(--paper);color:var(--muted);text-overflow:ellipsis}
+.otp-box{display:grid;gap:6px;min-width:0}
+#account .otp-box input[name=otp]{padding:12px 6px 12px .46em;letter-spacing:.4em;font-size:1.55rem;font-variant-numeric:tabular-nums;text-align:center;color:var(--ink);background:#f7fcfa;border-color:#34876f;min-width:0}
+.otp-links{display:flex;justify-content:space-between;align-items:center;gap:2px 12px;flex-wrap:wrap}
+.otp-links button{font-size:.875rem;line-height:1.25;color:#115240}
+.otp-links button:disabled{text-decoration:none;color:var(--muted);opacity:1}
+.verify-email{color:#115240}
+#account #otp-note{font-size:.86rem;line-height:1.45;overflow-wrap:anywhere}
 #account+.legal{margin-top:5px}
 .password-field>div{display:flex;align-items:center;margin-top:5px;border:1px solid #b8b5aa;border-radius:6px;background:white}
 .password-field input{background:none;border:0;flex:1;padding:9px 12px;width:100%;border-radius:5px}

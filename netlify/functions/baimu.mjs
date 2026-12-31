@@ -39,10 +39,21 @@ export default async function baimu(req,context){
     (url.origin==='https://www.quechino.com'?'bb1bf7b1623b8dd3470bb229eed946a4d0d861d03cd73a6c539e1da05c44c2b6':'')}
   // Bind lessons to the instructor's calendar, independent of dashboard access.
   if(url.origin==='https://www.quechino.com'){
-   env.GOOGLE_TEACHER_DIGEST='a43c22f4a0a3fba41b9132a73b6a3a5cb4b58f7bb83fc8742e3229db464883c2'
+   env.GOOGLE_TEACHER_DIGEST='0054d0aa332b4e0eafe55c457644f0a184d0cc65d9af45f9906a746d739f3890'
    env.GOOGLE_TEACHER_CLIENT_DIGEST='66ac158fed9f17c8627e9e7cc7f615c96df42090267f4c9e6e03b3a5736aa43f'
   }
   const execution={ip:context.ip}
+  if(url.origin==='https://www.quechino.com'&&/^\/baimu\/api\/(account|portal|admin)$/.test(path)&&
+     process.env.BAIMU_EMAIL_CODES==='on'){
+   // If configuration becomes unavailable, keep sign-in and the student portal working.
+   // Do not silently fall back to creating unverified accounts.
+   env.REQUIRE_EMAIL_CODES=true
+   try{
+    env.MAIL_CODE_SECRET=process.env.BAIMU_MAIL_CODE_SECRET||
+     await calendarKey(getStore({name:'baimu-private-mail-v1',consistency:'strong'}),'codes/v1')
+   }catch{env.MAIL_CODE_SECRET=''}
+   env.RESEND_API_KEY=process.env.BAIMU_RESEND_API_KEY
+  }
   if(path==='/baimu/api/library'||path.startsWith('/baimu/api/library/')){
    env.LIBRARY=privateShelf(getStore({name:'baimu-library-v1',consistency:'strong'}),edition,previousFiles)
    if(path==='/baimu/api/library/install')return await env.LIBRARY.install(req)
@@ -50,8 +61,7 @@ export default async function baimu(req,context){
   if(process.env.BAIMU_STORAGE!=='postgres'){
    if(url.origin==='https://www.quechino.com'&&/^\/baimu\/api\/(?:google\/(?:start|callback|check|disconnect)|portal|config|availability|admin|slots|study)$/.test(path)){
     env.PAYMENT_MODE='live'
-    // Pick the teacher's personal account in Google. Never publish the address in Git.
-    env.GOOGLE_TEACHER_EMAIL=process.env.BAIMU_GOOGLE_TEACHER_EMAIL||''
+    env.GOOGLE_TEACHER_EMAIL='baimu@quechino.com'
     try{
      env.GOOGLE_VAULT_KEY=process.env.BAIMU_GOOGLE_VAULT_KEY||
       await calendarKey(getStore({name:'baimu-private-calendar-v1',consistency:'strong'}))
@@ -79,6 +89,7 @@ export default async function baimu(req,context){
    'STRIPE_LINKS_JSON','STRIPE_WEBHOOK_SECRET','STRIPE_ACCOUNT_LABEL','PAYMENT_MODE','OPEN_PACKAGES']){
     env[name]=process.env['BAIMU_'+name]
   }
+  if(url.origin==='https://www.quechino.com')env.GOOGLE_TEACHER_EMAIL='baimu@quechino.com'
   if(context.waitUntil)execution.waitUntil=context.waitUntil.bind(context)
   return await app(req,{...env,CLASS_TAX_MODE:'inclusive',DB:database},execution)
  }catch{return failure(503)}

@@ -120,16 +120,17 @@ export async function blobApp(req,env,execution,store){
      db.run("INSERT INTO version_lock(id,revision,ticket) VALUES(1,0,'-') ON CONFLICT(id) DO NOTHING")
     }
     const baseline=changes(db)
-    let deferred
+    let deferred,deliver
     const input=webhook?new Request(req.url,{method:'POST',headers:req.headers,body:payloadBytes,signal:req.signal}):req.clone()
     const result=await app(input,{
      ...calendar,
+     RESEND_API_KEY:env.RESEND_API_KEY,MAIL_CODE_SECRET:env.MAIL_CODE_SECRET,REQUIRE_EMAIL_CODES:env.REQUIRE_EMAIL_CODES,
      DB:adapter(db),BAIMU_ORIGIN:env.BAIMU_ORIGIN,BAIMU_ADMIN_ID:env.BAIMU_ADMIN_ID,
      ASSETS:env.ASSETS,LIBRARY:env.LIBRARY,BAIMU_OWNER_DIGEST:env.BAIMU_OWNER_DIGEST,CLASS_TAX_MODE:'inclusive',
      PAYMENT_MODE:env.PAYMENT_MODE,OPEN_PACKAGES:env.OPEN_PACKAGES,
      STRIPE_WEBHOOK_SECRET:env.STRIPE_WEBHOOK_SECRET,STRIPE_ACCOUNT_LABEL:env.STRIPE_ACCOUNT_LABEL,
      STRIPE_LINKS_JSON:env.STRIPE_LINKS_JSON,TEACHING_SCHEDULE:env.TEACHING_SCHEDULE,INITIAL_CLASS_OFFER:env.INITIAL_CLASS_OFFER
-    },{ip:execution?.ip,afterCommit(task){deferred=task}})
+    },{ip:execution?.ip,afterCommit(task){deferred=task},sendAfterCommit(task){deliver=task}})
     // Failed login attempts must persist their rate limits. Never commit
     // partial account state after an internal error or expose unsaved cookies.
     if(result.status>=500)return result
@@ -140,6 +141,7 @@ export async function blobApp(req,env,execution,store){
      const {modified}=await store.set(key,payload,condition)
      if(!modified)continue
     }
+    if(deliver&&result.ok)await deliver()
     if(deferred&&result.ok){
      const work=deferred(calendarDatabase(SQL,store)).catch(()=>{})
      if(execution?.waitUntil)execution.waitUntil(work)
