@@ -87,10 +87,13 @@ test('Blobs · los dos profesores conservan acceso y cada sesión solo ve su pro
   assert.equal(admin.teacherEmail,student(name).email)
   assert.equal(admin.loginEmail,undefined)
   assert.equal((await send(store,'google/check',{},id)).status,503)
+  assert.equal((await send(store,'mail/setup',{},id)).status,409)
  }
  assert.equal((await read('')).loginEmail,undefined)
  assert.equal((await read(users[2].id)).isOwner,false)
  assert.equal((await send(store,'google/check',{},users[2].id)).status,403)
+ assert.equal((await send(store,'mail/setup',{},users[2].id)).status,403)
+ assert.equal((await send(store,'mail/setup',{})).status,403)
  assert.equal((await send(store,'admin?admin=1&ref='+users[1].ref,null,users[2].id)).status,403)
  assert.equal((await send(store,'admin',null,'baimu_session='+users[1].ref)).status,403)
 })

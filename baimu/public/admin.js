@@ -1129,6 +1129,50 @@ function brochure(){
     el('tbody',{},Object.keys(mx.plans).map(n=>
       el('tr',{},el('th',{scope:'row'},n),totals(mx,n),totals(intl,n))))))
 }
+function mailSettings(){
+  const secret=el('input',{type:'password',autocomplete:'new-password',autocapitalize:'none',spellcheck:'false',required:true})
+  const status=el('p',{class:'note',role:'status',hidden:true})
+  const activate=btn('Verificar y activar correo',setup,'button yellow')
+  const panel=el('details',{class:'panel',ontoggle:event=>{if(!event.currentTarget.open)secret.value=''}},
+    el('summary',{},'Verificación por correo · Resend'),
+    box('stack',txt('Remitente · Báimù <baimu@quechino.com>. Al activar se enviará un mensaje de comprobación a baimu@quechino.com.'),
+      field('Clave de envío de Resend',secret),activate,status))
+  const inform=text=>{status.textContent=text;status.hidden=false}
+  async function setup(){
+    if(saving||!panel.isConnected||!db.commercial||db.services?.email)return
+    const key=secret.value.trim()
+    secret.value=''
+    if(!key){secret.focus();return inform('Introduce la clave de envío.')}
+    if(document.querySelector('#settings')?.dataset.edited)return inform('Guarda los cambios de Ajustes antes de activar el correo.')
+    saving=true
+    secret.disabled=activate.disabled=true
+    panel.setAttribute('aria-busy','true')
+    inform('Verificando el envío…')
+    let activated=false
+    try{
+      await api('mail/setup',{key})
+      activated=true
+      await load()
+      toast('Correo activado. Revisa el mensaje de comprobación.')
+    }catch{
+      if(activated){
+        inform('Correo activado. Actualiza el panel para ver el estado.')
+      }else{
+        // Another administrator may already have completed setup.
+        try{await load()}catch{}
+        const message=db.services?.email?'El correo ya está activo.':'No se pudo activar el correo. Revisa la configuración de Resend.'
+        if(panel.isConnected)inform(message)
+        else toast(message)
+      }
+    }finally{
+      saving=false
+      secret.value=''
+      secret.disabled=activate.disabled=activated||!!db.services?.email
+      panel.removeAttribute('aria-busy')
+    }
+  }
+  return panel
+}
 function settings() {
   const s=db.settings
   const closedDates=new Set(s.closed)
@@ -1241,7 +1285,7 @@ function settings() {
   const teacher=db.teacherEmail&&box('panel',heading('Cuenta docente'),
     el('strong',{style:'overflow-wrap:anywhere'},db.teacherEmail),
     txt('Este correo es para entrar al panel. El calendario del profesor se configura por separado.'))
-  return db.commercial?box('stack',teacher,db.google&&googleSettings(),form):form
+  return db.commercial?box('stack',teacher,db.services&&!db.services.email&&mailSettings(),db.google&&googleSettings(),form):form
 }
 async function init(){
   try{

@@ -125,6 +125,7 @@ export async function blobApp(req,env,execution,store){
     const input=webhook?new Request(req.url,{method:'POST',headers:req.headers,body:payloadBytes,signal:req.signal}):req.clone()
     const result=await app(input,{
      ...calendar,
+     MAIL_SETUP_STORE:env.MAIL_SETUP_STORE,
      RESEND_API_KEY:env.RESEND_API_KEY,MAIL_CODE_SECRET:env.MAIL_CODE_SECRET,REQUIRE_EMAIL_CODES:env.REQUIRE_EMAIL_CODES,
      DB:adapter(db),BAIMU_ORIGIN:env.BAIMU_ORIGIN,BAIMU_ADMIN_ID:env.BAIMU_ADMIN_ID,
      ASSETS:env.ASSETS,LIBRARY:env.LIBRARY,BAIMU_OWNER_DIGEST:env.BAIMU_OWNER_DIGEST,CLASS_TAX_MODE:'inclusive',

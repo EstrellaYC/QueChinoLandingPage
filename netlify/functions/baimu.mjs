@@ -44,16 +44,26 @@ export default async function baimu(req,context){
    env.GOOGLE_TEACHER_CLIENT_DIGEST='66ac158fed9f17c8627e9e7cc7f615c96df42090267f4c9e6e03b3a5736aa43f'
   }
   const execution={ip:context.ip}
-  if(url.origin==='https://www.quechino.com'&&/^\/baimu\/api\/(account|portal|admin)$/.test(path)&&
-     process.env.BAIMU_EMAIL_CODES==='on'){
-   // If configuration becomes unavailable, keep sign-in and the student portal working.
-   // Do not silently fall back to creating unverified accounts.
-   env.REQUIRE_EMAIL_CODES=true
-   try{
-    env.MAIL_CODE_SECRET=process.env.BAIMU_MAIL_CODE_SECRET||
-     await calendarKey(getStore({name:'baimu-private-mail-v1',consistency:'strong'}),'codes/v1')
-   }catch{env.MAIL_CODE_SECRET=''}
-   env.RESEND_API_KEY=process.env.BAIMU_RESEND_API_KEY
+  if(url.origin==='https://www.quechino.com'&&/^\/baimu\/api\/(account|portal|admin|mail\/setup)$/.test(path)){
+   const manual=process.env.BAIMU_EMAIL_CODES==='on'
+   const vault=getStore({name:'baimu-private-mail-v1',consistency:'strong'})
+   // Only the dedicated setup route receives write access to this store.
+   // An explicit operator setting always overrides dashboard configuration.
+   if(path==='/baimu/api/mail/setup'){
+    if(!process.env.BAIMU_EMAIL_CODES&&!process.env.BAIMU_RESEND_API_KEY)env.MAIL_SETUP_STORE=vault
+   }else{
+    // Never switch back to unverified registration on a transient read failure.
+    env.REQUIRE_EMAIL_CODES=true
+    try{
+     const key=manual?process.env.BAIMU_RESEND_API_KEY:
+      process.env.BAIMU_EMAIL_CODES==='off'?null:await vault.get('sender/v1',{type:'text',consistency:'strong'})
+     if(!manual&&key===null)env.REQUIRE_EMAIL_CODES=false
+     if(key){
+      env.MAIL_CODE_SECRET=process.env.BAIMU_MAIL_CODE_SECRET||await calendarKey(vault,'codes/v1')
+      env.RESEND_API_KEY=key
+     }
+    }catch{env.MAIL_CODE_SECRET=''}
+   }
   }
   if(path==='/baimu/api/library'||path.startsWith('/baimu/api/library/')){
    env.LIBRARY=privateShelf(getStore({name:'baimu-library-v1',consistency:'strong'}),edition,previousFiles)
