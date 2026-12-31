@@ -83,8 +83,8 @@ function quote(type){
   'Reviso tu fecha y te envío una cotización por correo. Esta solicitud no reserva un horario ni genera un cobro.',
   'I’ll check availability and email you a quote. This request does not hold a time or charge you.',
   '我会确认档期并通过邮件发送报价。提交申请不会锁定时间或扣费。'
- ):type==='group'?T('Te aviso por correo cuando haya un grupo de 6 a 8 personas de tu nivel con horarios compatibles. Enviar la solicitud no tiene costo.','I’ll email you when 6–8 students match your level and availability. There’s no charge to apply.','凑齐 6 至 8 位水平和时间相近的同学后，我会发邮件通知你。提交申请不收费。'):
- type==='advice'?T('Te confirmo la fecha y el tema por correo antes de que pagues.','I’ll confirm the date and topic by email before you pay.','付款前我会通过邮件跟你确认时间和辅导内容。'):
+ ):type==='group'?T('Dime en qué horarios puedes tomar clase. Cuando se junten de 6 a 8 personas de tu nivel que puedan a la misma hora, te aviso por correo. Anotarte aquí no te cuesta nada.','I’ll email you when 6–8 students match your level and availability. There’s no charge to apply.','凑齐 6 至 8 位水平和时间相近的同学后，我会发邮件通知你。提交申请不收费。'):
+ type==='advice'?T('Cuéntame qué quieres repasar. Antes de que pagues, nos ponemos de acuerdo por correo para elegir fecha y tema.','I’ll confirm the date and topic by email before you pay.','付款前我会通过邮件跟你确认时间和辅导内容。'):
  T('Te envío el programa y el precio por correo. Aquí solo solicitas información.','I’ll email you the syllabus and fee. This is an inquiry only.','我会通过邮件发送课程大纲和费用。提交咨询不会扣费。')
  const options={type,lang,subject}
  modal(topic,`<p>${details}${instructions}</p>${interpreting?'<small>'+corporateTax()+'</small>':''}${requestForm({...options,T,e,zone,suggestion,contact:S.contact})}`,'inquiry')
@@ -103,7 +103,7 @@ function quote(type){
   const result=payload?await sendRequest(payload):{error:'invalid'}
   if(!form.isConnected)return
   if(result.id){
-   modal(T('Solicitud recibida','Request received','已收到申请'),`<b>${topic}</b><p>${T('Revisaré tus datos y te responderé por correo. Todavía no hay una reserva ni un cobro.','I’ll review your request and email you. You haven’t been booked or charged.','我会查看申请并通过邮件回复你。目前尚未预约，也未扣费。')}</p><small>${T('Referencia','Reference','申请编号')} · ${e(result.id)}</small>${btn('close',T('Listo','Done','完成'),'btn','check')}`)
+   modal(T('Solicitud recibida','Request received','已收到申请'),`<b>${topic}</b><p>${T('Ya me llegó tu solicitud. Te contesto por correo. Por ahora no se apartó ningún horario ni se hizo ningún cobro.','I’ll review your request and email you. You haven’t been booked or charged.','我会查看申请并通过邮件回复你。目前尚未预约，也未扣费。')}</p><small>${T('Referencia','Reference','申请编号')} · ${e(result.id)}</small>${btn('close',T('Listo','Done','完成'),'btn','check')}`)
    return
   }
   feedback.textContent=result.error==='rate'?T('Has enviado varias solicitudes. Espera un poco antes de volver a intentarlo.','You’ve sent several requests. Wait a while before trying again.','提交过于频繁，请稍后重试。'):
@@ -143,21 +143,21 @@ function drawRates(){
   <img width="27" height="41" alt="" src="/sello.png">
   ${eyebrow(T('Uno a uno','One-on-one','一对一')+' · '+min(fees.lessonMinutes))}
   <h3>${T('Elige tu paquete','Choose your pack','选择课包')}</h3>
-  <p>${subject==='es'?'换个场合，说法也会变。跟朋友说 “¿Me lo repites, porfa?”，跟客户说 “¿Me lo podría repetir, por favor?”。课堂上我们把两种说法都练熟。':T('Empezamos con una conversación real. Primero la escuchamos, luego la practicamos. Te corrijo los tonos y te dejo el pinyin para repasar.','We start with a real conversation. First we listen, then we try it together. I give you feedback on tones and pinyin to review later.','我们先听真实对话，再一起练习。我会帮你纠正声调，课后可以用拼音复习。')}</p>
+  <p>${subject==='es'?'换个场合，说法也会变。跟朋友说 “¿Me lo repites, porfa?”，跟客户说 “¿Me lo podría repetir, por favor?”。课堂上我们把两种说法都练熟。':T('Cuando vemos uno de mis videos, le pongo pausa justo antes de contestar. ¿Tú qué le dirías? Lo ensayamos, te corrijo los tonos y te dejo el pinyin para repasar.','We start with a real conversation. First we listen, then we try it together. I give you feedback on tones and pinyin to review later.','我们先听真实对话，再一起练习。我会帮你纠正声调，课后可以用拼音复习。')}</p>
   ${config.commercial?`<button type="button" class="avail-open" data-act="availability" aria-haspopup="dialog">${i('date',20)}<span>${T('Ver horarios disponibles','Check available times','查看可预约时段')}</span>${i('arrow',18)}</button>`:''}
-  ${open?`<p class="plan-note">${T('Elige cuántas clases quieres, entra a tu cuenta y paga en línea. Después reserva cada sesión en Mis clases.','Choose a lesson pack, sign in and pay online. Then book each session in My lessons.','选择课时数，登录后在线付款。然后在「我的课程」里逐节预约。')}</p>`:''}
+  ${open?`<p class="plan-note">${T('Elige tu paquete y paga en línea. En «Mis clases» puedes ir reservando una por una, según cómo se te acomode la semana.','Choose a lesson pack, sign in and pay online. Then book each session in My lessons.','选择课时数，登录后在线付款。然后在「我的课程」里逐节预约。')}</p>`:''}
   ${Object.entries(fees.plans).map(([n,t])=>row(n,t)).join('')}
-  <a class="try-booking" href="${e(portalUrl())}#guia">${i('play',17)}${T('Practica cómo reservar una clase','Try booking a lesson','模拟预约一节课')}</a>
+  <a class="try-booking" href="${e(portalUrl())}#guia">${i('play',17)}${T('Cómo reservar tu clase','Try booking a lesson','模拟预约一节课')}</a>
  </div>
  <div class="group-sheet ink">
   ${eyebrow(T('Grupos de 6 a 8','Groups of 6–8','6 至 8 人小班')+' · '+min(60))}
   <h3>${T('Desde cero','From scratch','零基础小班')}</h3>
-  <p>${T('Ocho clases en vivo al mes. Te junto con personas de tu nivel que puedan en el mismo horario. Precio por alumno.','Eight live lessons per month. I match you with students who share your level and availability. Prices are per student.','每月 8 节直播课，按水平和时间分班。以下为每人费用。')}</p>
+  <p>${T('Son ocho clases en vivo al mes. Dime qué días puedes y te escribo en cuanto se junten seis del mismo nivel y horario. El precio es por persona.','Eight live lessons per month. I match you with students who share your level and availability. Prices are per student.','每月 8 节直播课，按水平和时间分班。以下为每人费用。')}</p>
   ${Object.entries(fees.groups).map(([n,t])=>groups(n,t)).join('')}
   ${btn('group',T('Solicitar lugar','Apply for a place','申请名额'))}
  </div></div>
  ${config.taxMode==='exclusive'?'<p class="plan-note">'+T('Los precios de los paquetes individuales no incluyen impuestos. Stripe mostrará el importe final antes del pago.','Individual package prices exclude tax. Stripe shows the final total before payment.','一对一课包价格未含税，Stripe 会在付款前显示最终金额。')+'</p>':classTax()?'<p class="plan-note">'+classTax()+'</p>':''}
- <p class="plan-note">${T('Clases en línea con pago anticipado. Antes de pagar, revisa la plataforma, la vigencia y las condiciones para cambiar o cancelar una clase. Los grupos están sujetos a disponibilidad.','Online lessons are prepaid. Check the platform, package validity and terms for rescheduling or canceling before payment. Group places depend on availability.','线上课程需预付。付款前请确认上课平台、课包有效期及改期和取消规则。小班名额以实际情况为准。')}</p>`
+ <p class="plan-note">${T('Las clases son en línea y se pagan por adelantado. Antes de pagar, revisa dónde nos conectamos, la vigencia de tu paquete y cómo cambiar o cancelar una clase. Los grupos dependen del cupo y los horarios.','Online lessons are prepaid. Check the platform, package validity and terms for rescheduling or canceling before payment. Group places depend on availability.','线上课程需预付。付款前请确认上课平台、课包有效期及改期和取消规则。小班名额以实际情况为准。')}</p>`
 }
 
 function interpretingRates(){
@@ -176,8 +176,8 @@ function interpretingRates(){
 function creator(){
  return `<section id="colaboraciones" class="wrap creator">
  <div>${eyebrow('BAIMU 白暮 · '+T('Colaboraciones','Collaborations','品牌合作'))}
-  <h2>${T('China, contada desde México.','China through a Mexican lens.','从墨西哥看中国。')}</h2>
-  <p>${T('Hago entrevistas en mandarín y documentales de viaje. He creado contenido para DiDi en Xiaohongshu y CRRC en Instagram. Con Jetour Ecuador participé frente a cámara y en la dirección creativa.',
+  <h2>${T('¿Grabamos algo juntos?','China through a Mexican lens.','从墨西哥看中国。')}</h2>
+  <p>${T('Me gusta agarrar la cámara y ponerme a platicar con la gente en mandarín. También hago documentales de viaje. He trabajado con DiDi en Xiaohongshu y con CRRC en Instagram. Con Jetour Ecuador estuve frente a cámara y participé en la dirección creativa.',
   'I film interviews in Mandarin and travel documentaries. I’ve created content for DiDi on Xiaohongshu and CRRC on Instagram. For Jetour Ecuador, I worked on camera and contributed to creative direction.',
   '我用中文做采访，也拍旅行纪录片。曾为滴滴在小红书、为中国中车在 Instagram 创作内容，也参与了捷途厄瓜多尔项目的出镜与创意指导。')}</p>
   <a class="link" href="mailto:baimuxd@gmail.com">baimuxd@gmail.com ${i('up',17)}</a>
@@ -278,14 +278,14 @@ function family(){
  <div class="family-copy">
   <a class="family-brand" href="../" aria-label="¡QuéChino!"><img src="../logo.png" alt="¡QuéChino!" loading="lazy" width="108" height="108"></a>
   <h2>${T('En casa somos cuatro','The four of us','我们一家四口')}</h2>
-  <p>${T('Mi esposa, Yuchen, es de Shanghái. Ella aprendió español, yo aprendí mandarín y juntos creamos ¡QuéChino! En casa también mandan Layla, nuestra perrita, y Chester, nuestro gatito.','My wife Yuchen is from Shanghai. She learned Spanish, I learned Mandarin, and together we started ¡QuéChino! At home, Layla, our dog, and Chester, our cat, have the final say.','我太太 Yuchen 来自上海。她学西班牙语，我学中文，我们一起创办了 ¡QuéChino! 家里还有小狗 Layla 和小猫 Chester，家里的事儿它俩说了算。')}</p>
-  <p>${T('¿Y la del pizarrón? Es Baimumu. Yuchen diseñó tanto el logo de ¡QuéChino! como a esta compañera de clase. Ahora también te ayuda a elegir por dónde empezar.','Meet Baimumu, the one with the chalkboard. Yuchen designed both her and the ¡QuéChino! logo. Now Baimumu can help you choose where to start.','黑板旁边这位叫 Baimumu。她和 ¡QuéChino! 的标志都是 Yuchen 设计的。现在，她还会帮你选课。')}</p>
-  ${btn('advisor',T('Elegir con Baimumu','Choose with Baimumu','让 Baimumu 帮我选课'),'link','arrow')}
+  <p>${T('Mi esposa se llama Yuchen y es de Shanghái. Ella aprendió español, yo aprendí chino y entre los dos armamos ¡QuéChino! Los otros dos son Layla, nuestra perrita, y Chester, nuestro gatito.','My wife Yuchen is from Shanghai. She learned Spanish, I learned Mandarin, and together we started ¡QuéChino! At home, Layla, our dog, and Chester, our cat, have the final say.','我太太 Yuchen 来自上海。她学西班牙语，我学中文，我们一起创办了 ¡QuéChino! 家里还有小狗 Layla 和小猫 Chester，家里的事儿它俩说了算。')}</p>
+  <p>${T('Y bueno, cinco si contamos a Baimumu, la del pizarrón. La dibujó mi esposa. También hizo el logo de ¡QuéChino! Si andas con dudas sobre las clases, pregúntale a Baimumu.','Meet Baimumu, the one with the chalkboard. Yuchen designed both her and the ¡QuéChino! logo. Now Baimumu can help you choose where to start.','黑板旁边这位叫 Baimumu。她和 ¡QuéChino! 的标志都是 Yuchen 设计的。现在，她还会帮你选课。')}</p>
+  ${btn('advisor',T('Preguntarle a Baimumu','Choose with Baimumu','让 Baimumu 帮我选课'),'link','arrow')}
  </div>
  <div class="family-art">
   <img src="../mascot.png" alt="${T('Baimumu te invita a aprender chino con ella','Baimumu invites you to learn Mandarin with her','Baimumu 邀你一起学中文')}" width="3730" height="2688" loading="lazy">
   <details><summary>${T('El expediente secreto de Baimumu','Baimumu’s secret file','Baimumu 的秘密档案')} ${i('plus',18)}</summary>
-  <p>${T('Mide tres cocos apilados. Le encantan los esquites con chile. Si tu maleta pesa de más, revisa bien antes de irte al aeropuerto. Se cuela para viajar de polizón.','She’s three coconuts tall and loves Mexican street corn with chili. If your suitcase feels heavy on the way to the airport, check inside. She loves to stow away.','她有三个椰子叠起来那么高，最爱吃加辣的墨西哥玉米粒。去机场前要是发现箱子变重了，记得看看她是不是又躲进去蹭旅行了。')}</p></details>
+  <p>${T('Mide tres cocos, uno encima del otro, y le encantan los esquites con chile. Si tu maleta pesa de más, ábrela. Capaz que ahí va Baimumu.','She’s three coconuts tall and loves Mexican street corn with chili. If your suitcase feels heavy on the way to the airport, check inside. She loves to stow away.','她有三个椰子叠起来那么高，最爱吃加辣的墨西哥玉米粒。去机场前要是发现箱子变重了，记得看看她是不是又躲进去蹭旅行了。')}</p></details>
  </div></section>`
 }
 let entranceObserver
@@ -308,7 +308,7 @@ function landing(){
  const intro=!app.querySelector('.hero')&&(!location.hash||location.hash==='#inicio')
  document.documentElement.lang=lang==='zh'?'zh-Hans':lang
  document.title='Báimù 白暮 · '+T('Clases de chino e interpretación','Mandarin lessons and interpreting','中文课、西班牙语课与口译服务')
- $('meta[name="description"]').content=T('Mandarín para la vida real con Baimu. Clases individuales, grupos por nivel, cursos de viaje y negocios e interpretación chino, español e inglés.','Learn Mandarin with Baimu in private or group lessons. Explore courses for travel and business, and book interpreting services.','跟白暮学外语。中文和西班牙语一对一课程、小组课、专项辅导，以及中西英口译服务。')
+ $('meta[name="description"]').content=T('Soy Baimu. Doy clases de chino en línea, individuales y en grupo. También soy intérprete de mandarín, español e inglés.','Learn Mandarin with Baimu in private or group lessons. Explore courses for travel and business, and book interpreting services.','跟白暮学外语。中文和西班牙语一对一课程、小组课、专项辅导，以及中西英口译服务。')
  photos=[S.hero,...['shenzhen','yuyuan','taxi'].filter(x=>x!==S.hero)]
  const p=products(),n=nav(),l=config.curriculum[lang]
  const portalName=T('Mis clases','My lessons','我的课程'),studyName=T('Material de estudio','Study materials','学习资料')
@@ -316,9 +316,9 @@ function landing(){
  const menu=Object.entries(n).map(([k,label])=>`<a href="#${k}">${label}</a>`).join('')+
    studyLink('estudio',T('Estudiar','Study','学习中心'))+studyLink('alumno',portalName,'portal-link')
  const blocks=[
- ['one','lesson',T('Clases uno a uno','One-on-one lessons','一对一课程'),T('Empezamos donde estés. Practicamos con situaciones de tu día a día y armamos un plan para que sigas avanzando.','We start where you are. Practice everyday situations and build a plan for what comes next.','从你的实际水平出发，练习日常对话，一起制定学习计划。')],
- ['group','group',T('Clases grupales','Group lessons','小组课'),T('Desde seis personas, un nivel y un horario en común. Conversa, escucha otros acentos y aprende con tu grupo.','Six or more people at the same level and time. Speak, hear different accents and learn together.','同一水平、同一时段，六人开班。和同学开口练习，听懂不同的口音。')],
- ['advice','food',p.advice,T('En la mentoría profesional trabajamos con tu próxima junta, una presentación o ese audio que te dejó con dudas.','In our professional coaching session we’ll work on your next meeting, presentation or a tricky voice message.','职场专项辅导。带上你的问题、录音或明天的演讲稿，用一小时集中突破难点。')]]
+ ['one','lesson',T('Clases uno a uno','One-on-one lessons','一对一课程'),T('¿Vas empezando o ya entiendes bastante y te da pena hablar? Cuéntame qué se te complica y de ahí partimos.','We start where you are. Practice everyday situations and build a plan for what comes next.','从你的实际水平出发，练习日常对话，一起制定学习计划。')],
+ ['group','group',T('Clases grupales','Group lessons','小组课'),T('Armo grupos de 6 a 8 alumnos del mismo nivel. Así también te toca platicar en chino con alguien que no sea yo.','Six or more people at the same level and time. Speak, hear different accents and learn together.','同一水平、同一时段，六人开班。和同学开口练习，听懂不同的口音。')],
+ ['advice','food',p.advice,T('¿Tienes una junta en chino? Trae tu presentación y la ensayamos. Yo hago de cliente y tú me vendes la idea.','In our professional coaching session we’ll work on your next meeting, presentation or a tricky voice message.','职场专项辅导。带上你的问题、录音或明天的演讲稿，用一小时集中突破难点。')]]
  app.innerHTML=`
  <section id="inicio" class="hero">
  <div class="frames">${photos.map((k,j)=>`<img class="frame ${j===0?'active':''}" data-photo="${k}" src="/${k}.webp?v=5" alt="" fetchpriority="${j?'low':'high'}">`).join('')}</div>
@@ -334,7 +334,7 @@ function landing(){
  <div class="caption"><span lang="zh">你好</span><b></b>${T('México y China','Mexico & China','墨西哥和中国')}</div>
  <h1>${T('Chino para la','Mandarin for','学外语')}<br><em>${T('vida real.','real life.','用在生活里。')}</em></h1>
  <p>${e(S.intro[lang])}</p>
- <div class="row"><a class="btn" href="#tarifas">${T('Ver paquetes','View packs','查看课包')}${i('arrow',19)}</a><button data-act="clip" class="watch"><span>${i('play',16)}</span>${T('Ver un fragmento de clase','Watch a lesson clip','观看课堂片段')}</button></div>
+ <div class="row"><a class="btn" href="#tarifas">${T('Ver paquetes','View packs','查看课包')}${i('arrow',19)}</a><button data-act="clip" class="watch"><span>${i('play',16)}</span>${T('Ver cómo regateo en chino','Watch a lesson clip','观看课堂片段')}</button></div>
  </div>
  <div class="base wrap"><div class="social">${soc()}</div><div class="slideTools">
  <span id="place"></span><span class="number"><b id="counter"></b><u></u>03</span>
@@ -347,7 +347,7 @@ function landing(){
  <h3>${title}</h3><p>${desc}</p><small id="fee-${k}">${duration()}</small>
  ${k==='one'?`<a href="${e(portalUrl(1))}" data-study="alumno" data-count="1" class="link">${T('Elegir una clase','Choose one lesson','选择单节课')}${i('arrow',19)}</a>`:
  btn(k,k==='group'?T('Solicitar lugar','Apply for a place','申请名额'):T('Pedir asesoría','Request coaching','预约辅导'),'link')}</article>`).join('')}</div>
- <button id="baimumu" class="meet-mumu" data-act="advisor" aria-haspopup="dialog"><span class="bm-face" aria-hidden="true"></span><span><b>${T('¿Qué paquete me conviene?','Which pack fits me?','我适合哪个课包？')}</b><small>${T('Baimumu te ayuda a elegir según tu objetivo, tiempo y presupuesto.','Let Baimumu help you choose based on your goals, time and budget.','告诉 Baimumu 你的目标、时间和预算，一起选课。')}</small></span>${i('arrow',23)}</button>
+ <button id="baimumu" class="meet-mumu" data-act="advisor" aria-haspopup="dialog"><span class="bm-face" aria-hidden="true"></span><span><b>${T('¿Qué paquete me conviene?','Which pack fits me?','我适合哪个课包？')}</b><small>${T('Cuéntale a Baimumu para qué quieres aprender y cuánto tiempo tienes para practicar.','Let Baimumu help you choose based on your goals, time and budget.','告诉 Baimumu 你的目标、时间和预算，一起选课。')}</small></span>${i('arrow',23)}</button>
  <div id="tarifas"></div>
  <div class="study-links">
  ${studyLink('alumno',i('date')+'<span><strong>'+portalName+'</strong><small>'+T('Elige 1, 4, 8 o 12 clases y reserva con tu saldo.','Choose 1, 4, 8 or 12 lessons and book with your balance.','可选 1、4、8 或 12 课时，用剩余课时预约上课。')+'</small></span>')}
@@ -360,25 +360,25 @@ function landing(){
  <section id="interpretacion" class="ink"><div class="wrap pad split">
  <div class="portrait"><img alt="" class="cover" src="/interpreter.webp?v=3" loading="lazy"><span lang="zh">口译</span></div>
  <div>${eyebrow(n.interpretacion)}<h2>${T('Tu intérprete','Your interpreter','你的口译员')}<br><em>${T('de mandarín','for Mandarin','中西英口译')}</em></h2>
- <p>${T('Vivo en Ciudad de México. Interpreto en mandarín, español e inglés, desde una negociación en línea con tu proveedor hasta tres semanas en planta con tu equipo.','I’m based in Mexico City and interpret in Mandarin, Spanish and English, from online supplier negotiations to three weeks on the factory floor with your team.','我常驻墨西哥城，提供中文、西班牙语和英语口译。从与供应商的线上谈判，到陪同团队驻厂三周，我都可以协助。')}</p>
+ <p>${T('¿Tienes una junta de una hora con tu proveedor en China? ¿O necesitas que esté tres semanas en tu planta? Cuéntame qué traes en mente. Vivo en Ciudad de México e interpreto en mandarín, español e inglés.','I’m based in Mexico City and interpret in Mandarin, Spanish and English, from online supplier negotiations to three weeks on the factory floor with your team.','我常驻墨西哥城，提供中文、西班牙语和英语口译。从与供应商的线上谈判，到陪同团队驻厂三周，我都可以协助。')}</p>
  ${btn('online',T('Junta en línea','Online meeting','线上会议')+' <small>'+T('Cotización','Get a quote','询价')+'</small>','service','up')}
  ${btn('site',T('Proyecto en sitio','On-site project','现场项目')+' <small>'+T('Cotización','Get a quote','询价')+'</small>','service','up')}
  ${interpretingRates()}</div></div></section>
  <section id="cursos" class="wrap pad">${eyebrow(T('Cursos a tu ritmo','Self-paced courses','自学课程'))}<h2>${T('Chino para tu viaje','Chinese for your trip','出行中文')}</h2>
  ${config.taxMode==='inclusive'?'<p class="plan-note">'+T('El precio de cada curso incluye el IVA cuando corresponde.','Course prices include VAT where applicable.','专题课程价格已包含适用的增值税。')+'</p>':''}
  <div class="cards pair">${['fair','trip'].map((k,j)=>`<article><div class="pic"><img src="/${k}.webp?v=3" loading="lazy" class="cover" alt=""><span class="tag">${T('5 lecciones','5 lessons','5 课')}</span></div><h3>${p[k]}</h3>
- <p>${j?T('Desde pedir comida sin picante hasta resolver un cambio de tren. Diálogos con pinyin para tu primera semana en China.','From ordering mild food to changing a train. Practice with pinyin for your first week in China.','从点不辣的菜到改签火车票，用带拼音的对话为中国之行做准备。'):T('Aprende a comparar proveedores, preguntar por muestras y acordar entregas antes de salir del stand.','Compare suppliers, ask for samples and agree on delivery before leaving the booth.','在展位上比较供应商、索要样品并确认交货时间。')}</p>
+ <p>${j?T('¿Cómo pides que no le pongan chile a tu comida? ¿Y si tienes que cambiar tu boleto de tren? Practícalo antes de irte, con diálogos y pinyin.','From ordering mild food to changing a train. Practice with pinyin for your first week in China.','从点不辣的菜到改签火车票，用带拼音的对话为中国之行做准备。'):T('«¿En cuánto me dejas la pieza si te pido mil?» Practica cómo negociar el precio, pedir una muestra y acordar la fecha de entrega.','Compare suppliers, ask for samples and agree on delivery before leaving the booth.','在展位上比较供应商、索要样品并确认交货时间。')}</p>
  <div class="buy">${simulated()?`<b>${T('Demo','Demo','演示')}</b><span id="add-${k}">${add(k)}</span>`:btn('quote:'+k,T('Preguntar por el curso','Ask about the course','咨询课程'),'link','up')}</div></article>`).join('')}</div></section>
  <section id="videos" class="ink"><div class="wrap pad split clip">
- <div>${eyebrow(T('Del video a la clase','From screen to class','跟着视频学'))}<h2>${T('¿Me lo dejas','Can you go','可以再')}<br><em>${T('más barato?','any lower?','便宜一点吗？')}</em></h2><p>${T('En Huaqiangbei encontré un reloj. Esta es la frase que usé para negociar el precio.','I found a watch in Huaqiangbei. Here’s what I said to negotiate the price.','在华强北看中了一块手表，来听听我是怎么砍价的。')}</p>
- ${btn('clip',T('Practicar con el video','Practice with the video','跟读练习'),'btn','play')}</div>
+ <div>${eyebrow(T('Huaqiangbei, Shenzhen','From screen to class','跟着视频学'))}<h2>${T('¿Me lo dejas','Can you go','可以再')}<br><em>${T('más barato?','any lower?','便宜一点吗？')}</em></h2><p>${T('Me pidió 320 yuanes por el reloj. Le ofrecí 250, luego 300 y al final quedamos en… 320. El chino sí te lo enseño. Lo de regatear te lo debo.','I found a watch in Huaqiangbei. Here’s what I said to negotiate the price.','在华强北看中了一块手表，来听听我是怎么砍价的。')}</p>
+ ${btn('clip',T('Ver el video y practicar','Practice with the video','跟读练习'),'btn','play')}</div>
  <button class="videoPoster" data-act="clip" aria-label="${T('Reproducir','Play','播放')}"><img src="/clip.webp?v=3" alt="" class="cover" loading="lazy"><span class="play">${i('play',27)}</span><small>01:03</small></button>
  </div></section>
  <section id="baimu" class="wrap pad split about"><div><img alt="Baimu" class="cover" src="/story.webp?v=3" loading="lazy"></div>
  <div>${eyebrow('Jorge Benítez · '+T('Mi vida LaChina','My life in China','我的中国生活'))}<h2>${T('Soy Baimu','I’m Baimu','我是白暮')} <span lang="zh">白暮</span></h2>
- <p>${T('Soy de Xalapa, Veracruz. En 2018, a los 19 años, empecé a estudiar mandarín en México. Cuando por fin pisé China en 2024, ya llevaba cuatro años trabajando en chino.','I’m from Xalapa, Veracruz. I started learning Mandarin in Mexico in 2018, at 19. By the time I first set foot in China in 2024, I’d already spent four years working in Mandarin.','我来自墨西哥韦拉克鲁斯州的哈拉帕。2018 年，19 岁的我在墨西哥开始学中文。2024 年第一次踏上中国的土地时，我已经用中文工作了四年。')}</p>
- <p>${T('En OPPO México fui asistente e intérprete del director regional de ventas (2020–22). Después trabajé en la cadena de suministro de Huawei para Latinoamérica (2022–23).','At OPPO Mexico, I assisted and interpreted for the regional sales director (2020–22). Then I worked on Huawei’s Latin American supply chain (2022–23).','2020 至 2022 年，我在 OPPO 墨西哥担任区域销售总监助理兼口译员。随后在华为从事拉美地区的供应链工作（2022 至 2023 年）。')}</p>
- <p>${T('Hoy llevo a clase esas conversaciones que grabo en China. Y si me ves regateando un reloj en YouTube, ya sabes dónde practicar la frase.','Now I bring conversations I film in China into class. If you catch me bargaining on YouTube, you know where to practice.','现在我把在中国拍下的真实对话带进课堂。如果你在视频里看到我砍价，就来这里一起练习吧。')}</p>
+ <p>${T('«¿Y hablas así en un mes?», me preguntaron en el video del reloj. ¡Ya quisiera! Llevaba un mes en China. El chino lo aprendí acá en México.','I’m from Xalapa, Veracruz. I started learning Mandarin in Mexico in 2018, at 19. By the time I first set foot in China in 2024, I’d already spent four years working in Mandarin.','我来自墨西哥韦拉克鲁斯州的哈拉帕。2018 年，19 岁的我在墨西哥开始学中文。2024 年第一次踏上中国的土地时，我已经用中文工作了四年。')}</p>
+ <p>${T('Soy de Xalapa, Veracruz. Empecé a estudiar mandarín en 2018, a los 19 años. Para cuando pisé China por primera vez, en 2024, ya llevaba cuatro años trabajando en chino.','At OPPO Mexico, I assisted and interpreted for the regional sales director (2020–22). Then I worked on Huawei’s Latin American supply chain (2022–23).','2020 至 2022 年，我在 OPPO 墨西哥担任区域销售总监助理兼口译员。随后在华为从事拉美地区的供应链工作（2022 至 2023 年）。')}</p>
+ <p>${T('En 2020 entré a OPPO México como asistente e intérprete del director regional de ventas. En 2022 me fui a Huawei, donde trabajé en la cadena de suministro para Latinoamérica hasta 2023.','Now I bring conversations I film in China into class. If you catch me bargaining on YouTube, you know where to practice.','现在我把在中国拍下的真实对话带进课堂。如果你在视频里看到我砍价，就来这里一起练习吧。')}</p>
  ${ext('https://www.youtube.com/watch?v=DgBJFWaOFSM',T('Cómo aprendí chino','How I learned Mandarin','我是怎么学中文的')+i('up'),'link')}</div></section>
  ${family()}
  ${creator()}
@@ -425,7 +425,7 @@ function showBook(){
 }
 function showClip(playOnOpen){
  const phrase='可不可以再便宜一点？'
- const title=T('El precio del reloj','The price of a watch','手表多少钱？')
+ const title=T('El reloj de los 320 yuanes','The price of a watch','手表多少钱？')
  const short='https://www.youtube.com/shorts/SzqSyZA9tu4'
  modal(title,`<div class="clipFrame">
  <video aria-label="${title}" controls playsinline preload="metadata" src="/reloj.mp4" poster="/clip.webp?v=3"><track kind="captions" src="/reloj-es.vtt" srclang="es" label="Español"><track kind="captions" src="/reloj-zh.vtt" srclang="zh" label="中文"><track kind="captions" src="/reloj-en.vtt" srclang="en" label="English" ${lang==="en"?"default":""}></video>
@@ -433,9 +433,9 @@ function showClip(playOnOpen){
  <div class="clipNotice" hidden><p role="status"></p>${btn('retry-clip',T('Reintentar','Try again','重试'),'',null)}
  ${ext(short,T('Ver en YouTube','Watch on YouTube','在 YouTube 观看')+i('up',14))}</div>
  <div class="lesson"><strong lang="zh">${phrase}</strong><p>Kě bu kěyǐ zài piányi yìdiǎn?</p><p>${T('¿Me lo dejas más barato?','Could you go a little lower?','也可以说「能便宜点吗？」')}</p>
- ${btn('listen',T('Volver al 0:11','Replay at 0:11','回放 0:11'),'btn dark','play')}
- <p>${T('Ahora tú. Pídele al vendedor que hable un poco más despacio. Cambia 便宜 (barato) por 慢 (lento).','Your turn. Ask the seller to speak a little slower. Swap 便宜 (cheap) for 慢 (slow).','现在换你说。用「慢」替换「便宜」，请店员说得慢一点。')}</p>
- <details><summary>${T('Ver una respuesta','Show an answer','查看答案')}${i('plus')}</summary><p>可不可以再说慢一点？<br>Kě bu kěyǐ zài shuō màn yìdiǎn?</p></details>
+ ${btn('listen',T('Escucha cómo lo dije · 0:11','Replay at 0:11','回放 0:11'),'btn dark','play')}
+ <p>${T('A ver, ya pediste descuento y te contestaron tan rápido que ni el precio entendiste. ¿Cómo les pides que hablen más despacio? Te doy una pista. Cambia 便宜 (barato) por 说慢 (hablar despacio).','Your turn. Ask the seller to speak a little slower. Swap 便宜 (cheap) for 慢 (slow).','现在换你说。用「慢」替换「便宜」，请店员说得慢一点。')}</p>
+ <details><summary>${T('Así lo diría yo','Show an answer','查看答案')}${i('plus')}</summary><p>可不可以再说慢一点？<br>Kě bu kěyǐ zài shuō màn yìdiǎn?</p></details>
  <div class="sources">${ext(short,'YouTube Shorts '+i('up',14))}${ext('https://www.youtube.com/watch?v=OCX8f9O8upc',T('Ver episodio','Full episode','观看完整版')+i('up',14))}</div>
  ${btn('one',T('Practicar conmigo','Practice with me','跟我练习'))}</div>`,'movie')
  const start=dialog.querySelector('.clipFrame .play'),notice=dialog.querySelector('.clipNotice')
