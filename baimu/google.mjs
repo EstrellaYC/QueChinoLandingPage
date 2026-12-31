@@ -31,10 +31,28 @@ async function gWrite(env,id,value,prev){
  check(res.meta.changes===1,409,'conflict')
  return next
 }
+// These checks apply only to the calendar integration, never to sign-in or roles.
+async function gAllowedProject(env,clientId){
+ if(!env.GOOGLE_TEACHER_CLIENT_DIGEST)return true
+ return typeof clientId==='string'&&await hashId('baimu/teacher/client/v1/'+clientId)===env.GOOGLE_TEACHER_CLIENT_DIGEST
+}
+async function gAllowedTeacher(env,account){
+ if(!env.GOOGLE_TEACHER_DIGEST)return true
+ return typeof account==='string'&&await hashId('baimu/teacher/email/v1/'+account.trim().toLowerCase())===env.GOOGLE_TEACHER_DIGEST
+}
 async function gRead(env){
  const id=gId(env),raw=await gRaw(env,id)
+ if(env.GOOGLE_TEACHER_EMAIL&&!await gAllowedTeacher(env,env.GOOGLE_TEACHER_EMAIL))env={...env,GOOGLE_TEACHER_EMAIL:''}
  if(!raw)return {env,id}
- try{return {env,id,raw,config:await gSeal(env,id,JSON.parse(raw),true)}}
+ try{
+  const config=await gSeal(env,id,JSON.parse(raw),true)
+  if(!await gAllowedProject(env,config.clientId)||!await gAllowedTeacher(env,config.account)){
+   // Keep the previous record only for concurrency and existing lesson checks.
+   // No token or identity from it can be used for reads, sync or reconnection.
+   return {env,id,raw,replaced:true}
+  }
+  return {env,id,raw,config}
+ }
  catch{return {env,id,raw,broken:true}}
 }
 // One primary calendar for lessons. This hint is only shown to the owner.
@@ -44,7 +62,7 @@ function gPreferred(g){
 }
 function gStatus(g,origin){
  const c=g.config
- return {available:gReady(g.env),preferredAccount:gPreferred(g),configured:!!g.raw,connected:!!c?.refresh,account:c?.account||'',issue:!!(g.broken||c?.issue||c&&!c.refresh),checkedAt:c?.checkedAt||0,redirectUri:gRedirect(origin)}
+ return {available:gReady(g.env),preferredAccount:gPreferred(g),configured:!!g.raw,requiresClient:!!g.replaced,connected:!!c?.refresh,account:c?.account||'',issue:!!(g.broken||g.replaced||c?.issue||c&&!c.refresh),checkedAt:c?.checkedAt||0,redirectUri:gRedirect(origin)}
 }
 async function gFetch(url,init={}){
  const response=await fetch(url,{...init,redirect:'error',signal:AbortSignal.timeout(8500)})
@@ -92,6 +110,7 @@ async function gStart(g,actor,origin,b){
  const clientId=b.clientId??g.config?.clientId,clientSecret=b.clientSecret??g.config?.clientSecret
  check(typeof clientId==='string'&&/^[0-9]{3,24}-[A-Za-z0-9_-]{5,180}\.apps\.googleusercontent\.com$/.test(clientId))
  check(typeof clientSecret==='string'&&/^[a-zA-Z0-9_-]{12,256}$/.test(clientSecret))
+ gRequire(await gAllowedProject(g.env,clientId))
  const id=g.id+'_state',state=uid(),verifier=uid()
  const challenge=g64(await crypto.subtle.digest('SHA-256',gEncoder.encode(verifier))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
  const redirect=gRedirect(origin)
@@ -111,12 +130,18 @@ async function gFinish(g,actor,url){
  const claimed=await g.env.DB.prepare("DELETE FROM docs WHERE kind='google' AND id=? AND body=?").bind(id,raw).run()
  const code=url.searchParams.get('code')
  gRequire(claimed.meta.changes===1&&code&&code.length<4096&&!url.searchParams.has('error'))
+ gRequire(await gAllowedProject(g.env,s.clientId))
  const result=await gForm(s,{code,code_verifier:s.verifier,redirect_uri:s.redirect,grant_type:'authorization_code'})
  gRequire(result.refresh_token&&result.access_token&&gScopes.every(v=>result.scope?.split(' ').includes(v)))
  const user=await gFetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+result.access_token}})
  gRequire(user.email_verified===true&&user.email&&user.sub)
+ if(!await gAllowedTeacher(g.env,user.email)){
+  // Discard the unintended grant before any Calendar API calls.
+  try{await fetch('https://oauth2.googleapis.com/revoke',{method:'POST',body:new URLSearchParams({token:result.refresh_token}),redirect:'error',signal:AbortSignal.timeout(6000)})}catch{}
+  gRequire(false)
+ }
  const c={clientId:s.clientId,clientSecret:s.clientSecret,refresh:result.refresh_token,account:email(user.email),sub:user.sub,key:uid(),checkedAt:Date.now()}
- if(g.config?.sub&&c.sub!==g.config.sub){
+ if(g.replaced||g.config?.sub&&c.sub!==g.config.sub){
   const bookings=await g.env.DB.prepare("SELECT id FROM docs WHERE kind='order' AND json_extract(body,'$.mode')=? AND json_extract(body,'$.status')='paid' AND json_extract(body,'$.end')>? LIMIT 1").bind(gMode(g.env),iso(Date.now())).first()
   gRequire(!bookings)
  }

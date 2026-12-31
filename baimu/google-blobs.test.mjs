@@ -62,7 +62,7 @@ function memoryStore(){
 }
 
 function mockGoogle(t,store){
- const calls={codes:[],refreshes:0,busy:[],blocks:[],writes:[],unknown:[]}
+ const calls={codes:[],profiles:0,refreshes:0,revocations:0,calendar:0,busy:[],blocks:[],writes:[],unknown:[]}
  const refresh='fixture-refresh-never-plaintext'
  let event
  t.mock.method(globalThis,'fetch',async(url,options={})=>{
@@ -81,11 +81,18 @@ function mockGoogle(t,store){
    calls.refreshes++
    return Response.json({access_token:'local-calendar',expires_in:3600})
   }
+  if(target.href==='https://oauth2.googleapis.com/revoke'&&method==='POST'){
+   calls.revocations++
+   assert.equal(new URLSearchParams(options.body).get('token'),refresh)
+   return new Response('',{status:200})
+  }
   if(target.href==='https://openidconnect.googleapis.com/v1/userinfo'){
+   calls.profiles++
    assert.equal(authorization,'Bearer local-login')
    return Response.json({email,email_verified:true,sub:'local-google-owner'})
   }
   if(target.origin==='https://www.googleapis.com'){
+   calls.calendar++
    assert.equal(authorization,'Bearer local-calendar')
    const events='/calendar/v3/calendars/primary/events'
    if(target.pathname==='/calendar/v3/freeBusy'&&method==='POST'){
@@ -202,6 +209,66 @@ test('Blobs · solo el profesor inicia y completa la autorización de Google, co
  assert.doesNotMatch(JSON.stringify(panel),/local-test-client-only|fixture-refresh-never-plaintext|local-calendar/)
  assert.equal((await send('google/disconnect',student,{})).status,403)
 })
+
+const teacherDigest=account=>digest('baimu/teacher/email/v1/'+account.toLowerCase())
+const clientDigest=clientId=>digest('baimu/teacher/client/v1/'+clientId)
+
+test('Blobs · retirar el proyecto bloquea cualquier cliente suyo y el retorno OAuth pendiente antes de canjear el código',async t=>{
+ const {env,start,finish,admin,send,teacher,calls}=await fixture(t)
+ env.GOOGLE_TEACHER_DIGEST=teacherDigest(email)
+ const state=(await start()).searchParams.get('state')
+ env.GOOGLE_TEACHER_CLIENT_DIGEST=clientDigest('987654321-new.apps.googleusercontent.com')
+ const result=await finish(state)
+ assert.equal(result.status,303)
+ assert.equal(result.headers.get('location'),origin+'/baimu/admin?google=failed#ajustes')
+ assert.equal(calls.codes.length,0)
+ for(const clientId of [oauth.clientId,oauth.clientId.replace('localtest','otrocliente')]){
+  assert.equal((await send('google/start',teacher,{...oauth,clientId})).status,503)
+ }
+ assert.equal((await admin()).google.connected,false)
+ assert.equal(calls.refreshes,0)
+ assert.equal(calls.calendar,0)
+})
+
+test('Blobs · otra cuenta verificada por Google no puede vincularse ni consultar el calendario',async t=>{
+ const {env,start,finish,admin,calls}=await fixture(t)
+ delete env.GOOGLE_TEACHER_EMAIL
+ env.GOOGLE_TEACHER_DIGEST=teacherDigest('another@example.test')
+ const result=await finish((await start()).searchParams.get('state'))
+ assert.equal(result.status,303)
+ assert.equal(result.headers.get('location'),origin+'/baimu/admin?google=failed#ajustes')
+ assert.equal(calls.codes.length,1)
+ assert.equal(calls.profiles,1)
+ assert.equal(calls.revocations,1)
+ assert.equal(calls.refreshes,0)
+ assert.equal(calls.calendar,0)
+ const {google}=await admin()
+ assert.equal(google.connected,false)
+ assert.notEqual(google.account,email)
+})
+
+for(const change of ['cambiar la cuenta autorizada','retirar el proyecto']){
+ test('Blobs · al '+change+' deja de usarse la conexión guardada',async t=>{
+  const {env,start,finish,admin,send,teacher,calls}=await fixture(t)
+  delete env.GOOGLE_TEACHER_EMAIL
+  env.GOOGLE_TEACHER_DIGEST=teacherDigest(email)
+  env.GOOGLE_TEACHER_CLIENT_DIGEST=clientDigest(oauth.clientId)
+  const result=await finish((await start()).searchParams.get('state'))
+  assert.equal(result.headers.get('location'),origin+'/baimu/admin?google=connected#ajustes')
+  assert.equal((await admin()).google.connected,true)
+  assert.equal(calls.revocations,0)
+  assert.equal((await admin()).teacherEmail,'teacher@example.test')
+  const before={refreshes:calls.refreshes,calendar:calls.calendar}
+  if(change==='retirar el proyecto')env.GOOGLE_TEACHER_CLIENT_DIGEST=clientDigest('987654321-new.apps.googleusercontent.com')
+  else env.GOOGLE_TEACHER_DIGEST=teacherDigest('another@example.test')
+  assert.equal((await admin()).google.connected,false)
+  assert.equal((await admin()).teacherEmail,'teacher@example.test')
+  assert.equal((await send('google/check',teacher,{})).status,503)
+  await send('availability')
+  assert.equal(calls.refreshes,before.refreshes)
+  assert.equal(calls.calendar,before.calendar)
+ })
+}
 
 async function buyLesson({env,portal,send}){
  await portal({action:'register',subject:'zh',name:'Estudiante',market:'mx',lang:'es',zone:'America/Mexico_City'})

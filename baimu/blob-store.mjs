@@ -90,7 +90,8 @@ export async function blobApp(req,env,execution,store){
   if(url.origin!==env.BAIMU_ORIGIN||!/^\/baimu(?:\/|$)/.test(url.pathname))return new Response(null,{status:403})
   const webhook=url.pathname==='/baimu/api/stripe'
   const google=/^\/baimu\/api\/google\/(start|callback|check|disconnect)$/.test(url.pathname)
-  const calendar={GOOGLE_VAULT_KEY:env.GOOGLE_VAULT_KEY,GOOGLE_TEACHER_EMAIL:env.GOOGLE_TEACHER_EMAIL}
+  const calendar={GOOGLE_VAULT_KEY:env.GOOGLE_VAULT_KEY,GOOGLE_TEACHER_EMAIL:env.GOOGLE_TEACHER_EMAIL,
+   GOOGLE_TEACHER_DIGEST:env.GOOGLE_TEACHER_DIGEST,GOOGLE_TEACHER_CLIENT_DIGEST:env.GOOGLE_TEACHER_CLIENT_DIGEST}
   let payloadBytes
   if(webhook){
    if(!['live','test'].includes(env.PAYMENT_MODE)||!/^whsec_\S+$/.test(env.STRIPE_WEBHOOK_SECRET||''))return unavailable()

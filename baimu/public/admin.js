@@ -401,7 +401,7 @@ function googleSettings(){
       panel.removeAttribute('aria-busy')
     }
   }
-  const setup=g.available&&el('details',{class:'google-setup',open:!g.configured},
+  const setup=g.available&&el('details',{class:'google-setup',open:!g.configured||g.requiresClient},
     el('summary',{},g.configured?'Usar otro cliente OAuth':'Preparar la primera conexión'),
     el('ol',{},
       el('li',{},'En el proyecto de Báimù, activa ',el('a',{href:'https://console.cloud.google.com/apis/library/calendar-json.googleapis.com',target:'_blank',rel:'noopener noreferrer'},'Google Calendar API'),'.'),
@@ -410,9 +410,10 @@ function googleSettings(){
         box('google-uri',el('code',{},g.redirectUri),btn('Copiar URL',copyUri,'button light','copy'))),
       el('li',{},'Descarga el archivo JSON del cliente web. Selecciónalo aquí desde Descargas. Es privado, evita compartirlo por chat.',
         box('google-upload',file,btn('Conectar con Google',()=>manage('start',true),'button yellow','open'))),
-      el('li',{},'Elige ',el('strong',{},g.preferredAccount||'tu cuenta personal de Gmail'),'. Acepta los permisos de disponibilidad y eventos. Al volver, busca «Conectado» y toca «Verificar conexión».')),
+      el('li',{},'Elige ',el('strong',{},g.preferredAccount||'el Gmail de quien imparte las clases'),'. Acepta los permisos de disponibilidad y eventos. Al volver, busca «Conectado» y toca «Verificar conexión».')),
     txt('En una app externa de Google en modo de prueba, la autorización de Calendar caduca a los siete días.'))
   panel.append(heading('Google Calendar y Meet',googleStatus()),
+    txt('La agenda de clases usa el calendario principal del profesor. Entrar al panel con otra cuenta no cambia la agenda ni quién organiza los Meet.'),
     txt(!g.configured&&!g.connected?'Mientras conectas Google, entra en Agenda → Turnos por fecha y toca la hora que quieras bloquear. Para un día completo, usa «Días bloqueados» más abajo y guarda los cambios.':'Reprograma las clases desde el portal. Los compromisos nuevos no cancelan las reservas existentes.'),
     txt('Google solicita permiso para consultar tu disponibilidad y gestionar eventos en los calendarios que te pertenecen. Báimù usa el principal para sincronizar sus propias citas y crear enlaces de Meet. Tus alumnos no ven los detalles de tus eventos personales.'))
   if(!g.connected&&g.preferredAccount)panel.append(txt('Cuenta recomendada · '+g.preferredAccount))
@@ -424,7 +425,7 @@ function googleSettings(){
   else {
     if(g.configured||g.connected)panel.append(box('pills',
       g.connected&&btn('Verificar conexión',()=>manage('check'),'button light','refresh'),
-      g.configured&&btn('Volver a conectar',()=>manage('start'),g.connected?'button light':'button yellow','open'),
+      g.configured&&!g.requiresClient&&btn('Volver a conectar',()=>manage('start'),g.connected?'button light':'button yellow','open'),
       g.connected&&btn('Desconectar',()=>manage('disconnect'),'button danger')))
     panel.append(setup)
   }
@@ -1194,7 +1195,7 @@ function settings() {
   }
   const teacher=db.teacherEmail&&box('panel',heading('Cuenta docente'),
     el('strong',{style:'overflow-wrap:anywhere'},db.teacherEmail),
-    txt('Usa este correo para entrar al panel de Báimù. Puedes conectar una cuenta distinta para Google Calendar y Meet.'))
+    txt('Este correo es para entrar al panel. El calendario del profesor se configura por separado.'))
   return db.commercial?box('stack',teacher,db.google&&googleSettings(),form):form
 }
 async function init(){

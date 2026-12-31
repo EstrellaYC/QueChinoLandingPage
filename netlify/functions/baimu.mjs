@@ -37,6 +37,11 @@ export default async function baimu(req,context){
   const env={BAIMU_ORIGIN:origin,BAIMU_ADMIN_ID:process.env.BAIMU_ADMIN_ID,
    BAIMU_OWNER_DIGEST:process.env.BAIMU_OWNER_DIGEST||
     (url.origin==='https://www.quechino.com'?'bb1bf7b1623b8dd3470bb229eed946a4d0d861d03cd73a6c539e1da05c44c2b6':'')}
+  // Bind lessons to the instructor's calendar, independent of dashboard access.
+  if(url.origin==='https://www.quechino.com'){
+   env.GOOGLE_TEACHER_DIGEST='a43c22f4a0a3fba41b9132a73b6a3a5cb4b58f7bb83fc8742e3229db464883c2'
+   env.GOOGLE_TEACHER_CLIENT_DIGEST='66ac158fed9f17c8627e9e7cc7f615c96df42090267f4c9e6e03b3a5736aa43f'
+  }
   const execution={ip:context.ip}
   if(path==='/baimu/api/library'||path.startsWith('/baimu/api/library/')){
    env.LIBRARY=privateShelf(getStore({name:'baimu-library-v1',consistency:'strong'}),edition,previousFiles)
