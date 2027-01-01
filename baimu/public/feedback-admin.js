@@ -12,24 +12,32 @@ export function feedbackInvite({el,box,txt,btn,toast,order,student}){
   url.hash='opinion-'+start
   const next=student.lessons.some(l=>l.status==='confirmed'&&Date.parse(l.start)>Date.now())
   const hasCredit=student.balance>0
+  const first=String(student.name||'').trim().split(/\s+/)[0]
+  const name=/^[\p{L}\p{M}'’-]{1,32}$/u.test(first)?first:''
+  const subject={es:'¡Gracias por la clase!',en:'Thanks for joining me!',zh:'谢谢你来上课！'}[lang]
   const copy={
-    es:['¡Gracias por la clase! ¿Cómo te sentiste? Si tienes un minuto, me encantaría saber qué te sirvió y qué cambiarías.',
-      next?'¡Nos vemos en la próxima clase!':hasCredit?'Cuando quieras agendar tu siguiente clase, revisa qué horarios hay en tu cuenta.':'Si te late seguir, me dará mucho gusto volver a verte en clase.'],
-    en:['Thanks for joining me! How did the lesson go for you? If you have a minute, I’d love to know what helped and what you’d change.',
+    es:[(name?'¡Gracias por la clase, '+name+'!':'¡Gracias por la clase!')+'\n\n¿Cómo te sentiste? Si tienes un minuto, cuéntame qué te sirvió y qué cambiarías. Ahí mismo puedes dejar una reseña si te late.',
+      next?'¡Nos vemos en la próxima clase!':hasCredit?'Cuando quieras agendar tu siguiente clase, revisa qué horarios hay en tu cuenta.':'Me dará mucho gusto volver a verte en clase cuando quieras seguir.'],
+    en:[(name?'Thanks for joining me, '+name+'!':'Thanks for joining me!')+'\n\nHow did the lesson go for you? If you have a minute, I’d love to know what helped and what you’d change. You can also leave a review if you like.',
       next?'See you next time!':hasCredit?'When you’re ready for another lesson, check your account for available times.':'I’d love to see you in class again if you’d like to keep going.'],
-    zh:['谢谢你来上课！这节课感觉怎么样？如果你有空，想听听你觉得哪些地方有用，还有哪些地方我可以改进。',
+    zh:['谢谢你来上课！\n\n这节课感觉怎么样？如果你有空，想听听你觉得哪些地方有用，还有哪些地方我可以改进。如果愿意，也可以写几句评价。',
       next?'下节课见！':hasCredit?'想约下一节课的时候，可以登录账号看看有哪些时间可选。':'如果你还想继续学，欢迎再来上课！']
   }[lang]
   const message=[copy[0],url.href,copy[1],lang==='zh'?'白暮':'Báimù'].join('\n\n')
+  const email=String(student.email||'').trim()
+  // Keep the recipient in the teacher's mail app. Never put it in the survey URL.
+  const compose=/^[\p{L}\p{N}_.+'-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}$/u.test(email)&&
+    el('a',{class:'button',href:'mailto:'+encodeURIComponent(email).replace('%40','@')+
+      '?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(message.replaceAll('\n','\r\n'))},'Preparar correo')
   async function write(value,what){
     try{await navigator.clipboard.writeText(value);toast(what+' copiado.')}
     catch{prompt('Copia el texto para tu alumno',value)}
   }
   return el('details',{class:'opinion-invite'},
     el('summary',{},'Agradecimiento y encuesta'),
-    txt('Revisa el mensaje y cópialo para enviárselo al alumno. La encuesta se abre con su cuenta.'),
+    txt(compose?'Se abrirá tu app de correo. Revisa el remitente y el mensaje antes de enviarlo.':'Copia el mensaje para enviárselo al alumno. La encuesta se abre con su cuenta.'),
     el('p',{class:'opinion-copy',lang},message),
-    box('pills',btn('Copiar mensaje',()=>write(message,'Mensaje'),'button','copy'),
+    box('pills',compose,btn('Copiar mensaje',()=>write(message,'Mensaje'),'button light','copy'),
       btn('Copiar enlace',()=>write(url.href,'Enlace'),'button light','copy')))
 }
 

@@ -5,6 +5,7 @@ import initSqlJs from 'sql.js/dist/sql-asm.js'
 import schema from './dist/server/schema.js'
 import {blobApp} from './blob-store.mjs'
 import {canReview,feedbackLesson,feedbackTarget} from './public/feedback.js'
+import {feedbackInvite} from './public/feedback-admin.js'
 
 const SQL=await initSqlJs()
 const origin='https://www.quechino.com'
@@ -128,4 +129,34 @@ test('feedback links only select matching completed classes on this account',()=
  assert.equal(canReview(profile,{...past,status:'issue'}),false)
  assert.equal(feedbackTarget({hash:'#opinion-xyz'}),'')
  assert.equal(feedbackTarget({search:'?opinion='+target}),target)
+})
+
+test('teacher email opens a single draft with the same invitation and the correct next step',t=>{
+ const el=(tag,attrs,...children)=>({tag,attrs,children})
+ const ui={el,box:(css,...c)=>el('div',{class:css},...c),txt:x=>x,btn:x=>x}
+ const lesson={...order,status:'confirmed'}
+ const profile={...student,email:'ada+mx@example.org',name:'Ada Pérez',lessons:[lesson]}
+ const loc=Object.getOwnPropertyDescriptor(globalThis,'location')
+ Object.defineProperty(globalThis,'location',{value:{origin},configurable:true})
+ t.after(()=>{if(loc)Object.defineProperty(globalThis,'location',loc);else delete globalThis.location})
+ const render=(props,lang='es')=>feedbackInvite({...ui,student:{...profile,...props},order:{...order,lang}})
+ const body=(props,lang)=>{
+  const invite=render(props,lang)
+  const link=new URL(invite.children.at(-1).children[0].attrs.href)
+  assert.equal(link.protocol,'mailto:')
+  assert.equal(decodeURIComponent(link.pathname),profile.email)
+  assert.deepEqual([...link.searchParams.keys()],['subject','body'])
+  const msg=link.searchParams.get('body').replaceAll('\r\n','\n')
+  assert.equal(msg,invite.children[2].children[0])
+  assert.ok(msg.includes('market=mx#opinion-'+Date.parse(order.start)))
+  assert.ok(!msg.includes(profile.email))
+  return msg
+ }
+ assert.match(body({balance:0}),/Ada![\s\S]*volver a verte/)
+ assert.match(body({balance:2}),/horarios/)
+ assert.match(body({lessons:[lesson,{...lesson,id:'next',start:'2099-02-01T10:00:00Z'}]}),/Nos vemos en la próxima/)
+ assert.match(body({},'en'),/leave a review/)
+ assert.match(body({},'zh'),/评价/)
+ assert.equal(render({email:'bad@example.org?bcc=extra@example.org'}).children.at(-1).children[0],false)
+ assert.equal(render({paused:true}),null)
 })
