@@ -5,6 +5,7 @@ import {serviceRequests} from './requests.mjs'
 import {emailCodesReady} from './mail-codes.mjs'
 import {setupSender} from './mail-vault.mjs'
 import {libraryRoute,libraryAccess} from './library.mjs'
+import {teacherDesk} from './teacher-desk.mjs'
 
 const error=status=>Response.json({error:status===503?'unavailable':'closed'},{status,headers:{'Cache-Control':'no-store'}})
 export async function app(req,env,execution={}){
@@ -18,6 +19,7 @@ export async function app(req,env,execution={}){
    if(!env.MAIL_SETUP_STORE)return error(409)
    return await setupSender(req,identity,env.MAIL_SETUP_STORE)
   }
+  if(/^\/baimu\/api\/teaching(?:\/|$)/.test(url.pathname))return await teacherDesk(req,env,await resolveIdentity(req,env))
   if(url.pathname==='/baimu/api/requests')return await serviceRequests(req,env.DB,await resolveIdentity(req,env),execution.ip||'unknown')
   if(/^\/baimu\/api\/account(?:\/|$)/.test(url.pathname)){
    let deliver

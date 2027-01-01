@@ -6,6 +6,7 @@ import {postgresDB} from '../../baimu/postgres.mjs'
 import {createPool} from '../../baimu/migrate.mjs'
 import {privateShelf} from '../../baimu/library.mjs'
 import {edition} from '../../baimu/edition.mjs'
+import {teachingEdition} from '../../baimu/teaching-edition.mjs'
 import {previousFiles} from '../../baimu/previous-edition.mjs'
 import {livePackages} from '../../baimu/live-packages.mjs'
 import {calendarKey} from '../../baimu/calendar-vault.mjs'
@@ -65,7 +66,13 @@ export default async function baimu(req,context){
     }catch{env.MAIL_CODE_SECRET=''}
    }
   }
-  if(path==='/baimu/api/library'||path.startsWith('/baimu/api/library/')){
+  const teaching=path==='/baimu/api/teaching'||path.startsWith('/baimu/api/teaching/')
+  if(teaching){
+   env.TEACHING_FILES=privateShelf(getStore({name:'baimu-teaching-v1',consistency:'strong'}),teachingEdition)
+   if(path==='/baimu/api/teaching/install')return await env.TEACHING_FILES.install(req)
+   if(origin==='https://www.quechino.com'&&process.env.BAIMU_STORAGE!=='postgres')env.PAYMENT_MODE='live'
+  }
+  if(teaching||path==='/baimu/api/library'||path.startsWith('/baimu/api/library/')){
    env.LIBRARY=privateShelf(getStore({name:'baimu-library-v1',consistency:'strong'}),edition,previousFiles)
    if(path==='/baimu/api/library/install')return await env.LIBRARY.install(req)
   }

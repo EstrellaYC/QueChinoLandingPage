@@ -454,6 +454,37 @@ test('Blobs · el pago habilita la reserva y el cambio en ambas agendas sin cobr
  assert.equal(other.slots.includes(second),false)
 })
 
+test('Las notas acompañan la clase al cambiar la hora y solo las lee el docente',async t=>{
+ const {store,ada,leo,teacher,buy,sale,admin}=await paymentFixture(t)
+ assert.equal((await postEvent(store,sale(await buy()))).status,200)
+ const [start,moved]=(await portal(store,ada)).slots.slice(2)
+ const post=data=>send(store,'portal',{subject:'zh',market:'mx',...data},ada)
+ assert.equal((await post({action:'book',start,goal:'Conversación'})).status,200)
+ const {orders:[lesson],students}=await admin()
+ assert.ok(students.some(s=>s.id===lesson.studentId&&s.lessons.some(l=>l.id===lesson.id)))
+ const endpoint='teaching?id='+lesson.id
+ const body={id:lesson.id,action:'save',revision:0,expectedStart:start,studentId:lesson.studentId,level:3,notes:'solo profesorado'}
+ for(const actor of ['',ada,leo]){
+  for(const path of [endpoint,'teaching/placement.pdf','teaching/screen.pdf?id='+lesson.id,'teaching/guide?which=next&id='+lesson.id]){
+   assert.equal((await send(store,path,null,actor)).status,403)
+  }
+  assert.equal((await send(store,endpoint,body,actor)).status,403)
+ }
+ assert.equal((await send(store,endpoint,body,teacher)).status,200)
+ assert.equal((await post({action:'move',id:lesson.id,previousStart:start,start:moved})).status,200)
+ const response=await send(store,endpoint,null,teacher)
+ assert.equal(response.status,200)
+ assert.match(response.headers.get('cache-control'),/no-store/)
+ const {record}=await response.json()
+ assert.equal(record.start,moved)
+ assert.equal(record.notes,body.notes)
+ assert.equal((await send(store,endpoint,{...body,revision:1},teacher)).status,409)
+ for(const path of ['portal','study','config']){
+  assert.ok(!(await (await send(store,path,null,ada)).text()).includes(body.notes))
+ }
+ assert.equal((await portal(store,ada)).student.balance,11)
+})
+
 test('Blobs · un pago diferido acredita al confirmarse incluso si las ventas ya están cerradas',async t=>{
  const {store,ada,buy,sale}=await paymentFixture(t)
  const session=sale(await buy())

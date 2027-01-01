@@ -1,3 +1,4 @@
+import {createTeacherPanel} from './teacher-panel.js?v=clases2'
 const app = document.querySelector('#app'), sheet = document.querySelector('#sheet'), notice = document.querySelector('#notice')
 const nav = {inicio:'Inicio',pedidos:'Pedidos',alumnos:'Alumnos',grupos:'Grupos',agenda:'Agenda',ajustes:'Ajustes'}
 const names = {one:'Clase individual',advice:'Asesoría',group:'Clase grupal',online:'Interpretación en línea',site:'Interpretación presencial',shop:'Cursos',fair:'Feria de Cantón',trip:'Mi primer viaje a China'}
@@ -131,6 +132,13 @@ async function api(path,body) {
   }
   return result
 }
+const pendingNotes=()=>sheet.open&&sheet.querySelector('.teach[data-dirty="true"]')
+function closeSheet(){
+  if(!pendingNotes()||confirm('Hay apuntes sin guardar. ¿Cerrar la clase y descartarlos?'))dismiss()
+}
+window.addEventListener('beforeunload',ev=>{
+  if(pendingNotes()){ev.preventDefault();ev.returnValue=''}
+})
 function dismiss() {
   if(sheet.open) sheet.close()
   delete sheet.dataset.order
@@ -139,10 +147,10 @@ function dismiss() {
   document.body.append(notice)
   sheet.replaceChildren()
 }
-sheet.addEventListener('cancel',e=>{e.preventDefault();dismiss()})
+sheet.addEventListener('cancel',e=>{e.preventDefault();closeSheet()})
 function modal(label, ...nodes) {
   dismiss()
-  sheet.append(box('sheet-head',el('h2',{id:'detail-title'},label),el('button',{class:'round',type:'button','aria-label':'Cerrar',onclick:dismiss},icon('close'))),box('sheet-body',...nodes))
+  sheet.append(box('sheet-head',el('h2',{id:'detail-title'},label),el('button',{class:'round',type:'button','aria-label':'Cerrar',onclick:closeSheet},icon('close'))),box('sheet-body',...nodes))
   sheet.showModal()
   sheet.scrollTop=0
 }
@@ -584,7 +592,9 @@ function studentDetail(s){
     box('between',el('strong',{},when(lesson.start)+' – '+hh(lesson.end)),
       lesson.status==='issue'?chip('Revisar','review'):upcoming?chip('Confirmada','paid'):chip('Con saldo')),
     txt(subjects[lesson.subject]+(s.zone!==db.settings.zone?' · En su horario, '+when(lesson.start,s.zone):'')),
-    lesson.goal&&txt(lesson.goal),upcoming&&meeting(lesson),upcoming&&db.commercial&&meetingForm(lesson))
+    lesson.goal&&txt(lesson.goal),upcoming&&meeting(lesson),
+    canTeach(lesson,s)&&btn('Abrir clase y avance',()=>detail(db.orders.find(o=>o.id===lesson.id)),'button yellow','next'),
+    upcoming&&db.commercial&&meetingForm(lesson))
   const change=()=>{
     const action=s.paused?'Reactivar':'Pausar'
     const text=s.paused?'Podrá volver a reservar si tiene saldo.':'Se bloquearán las nuevas reservas. Las clases ya agendadas y su saldo se conservan.'
@@ -606,7 +616,7 @@ function studentDetail(s){
         txt(s.study.score==null?'Examen sin terminar':'Examen muestra · '+s.study.score+' de '+s.study.questions+' aciertos'),
         s.study.review?.length?txt('Por repasar · '+s.study.review.map(i=>i+1).join(', ')):null,
         txt('Compartido el '+when(s.study.updated))):txt('Este alumno todavía no ha compartido su avance.'),
-      link('/estudio.html?profe=1&subject='+s.subject+'&unidad='+((s.study?.review?.[0]??Array.from({length:s.study?.total||12},(_,i)=>i).find(i=>!s.study?.done?.includes(i))??0)+1),'Preparar clase')),
+      link('/estudio.html?profe=1&subject='+s.subject+'&unidad='+((s.study?.review?.[0]??Array.from({length:s.study?.total||12},(_,i)=>i).find(i=>!s.study?.done?.includes(i))??0)+1),'Ver ejercicios del examen muestra')),
     box('student-activity',el('h3',{},'Próximas clases'),txt('Tu horario · '+db.settings.zone),
       next.map(l=>lessonRow(l,true)),!next.length&&blank('Sin reservas próximas.')),
     box('student-activity',el('h3',{},'Paquetes y pagos'),
@@ -746,8 +756,12 @@ function refundRecord(o){
       btn('Gestionar reembolso',()=>reviewRefund(o),'button yellow','next'),
     btn('Ver agenda',()=>{dismiss();go('agenda')},'button light','agenda'))
 }
+function canTeach(lesson,owner){
+  return db.commercial&&!db.beta&&owner?.subject==='zh'&&db.orders.some(o=>o.id===lesson.id&&o.status==='paid'&&o.packageLesson&&o.subject==='zh'&&o.studentId===owner.id)
+}
 function detail(o) {
   const owner=o.packageLesson&&(db.students||[]).find(s=>s.lessons.some(lesson=>lesson.id===o.id))
+  const teach=canTeach(o,owner)
   const url=privateUrl(o)
   const c=db.cohorts.find(c=>c.id===o.group)
   const reopen=state(o)==='expired'&&(o.group||o.type==='site')&&Date.parse(o.start)>Date.now()+2*hour
@@ -758,6 +772,8 @@ function detail(o) {
     catch{prompt('Copia el enlace privado del pedido',url)}
   },'button light','copy')
   modal(o.name,box('between',el('h3',{},title(o)),badge(o)),
+    teach&&meeting(o),
+    teach&&createTeacherPanel({el,box,txt,btn,field,pick,link,when,api,levels:levels.zh,chip,order:o,owner}),
     c&&box('between',box('person',el('small',{},'Grupo actual · '+className(c)),el('strong',{},groupTime(c.start))),transferOptions(o,c)),
     demo&&c&&state(o)==='paid'&&c.status==='confirmed'&&Date.parse(c.start)>Date.now()&&
       btn('Cancelar inscripción y revisar reembolso',()=>cancelSeat(o,c),'button danger'),
@@ -783,7 +799,7 @@ function detail(o) {
     state(o)==='waiting'&&adjustLevel(o),
     state(o)==='review'&&o.type==='site'&&(Date.parse(o.start)>Date.now()+2*hour?quote(o):alertLine('Faltan menos de dos horas o el proyecto ya pasó. Solicita otras fechas.')),
     c&&btn('Ver grupo · '+className(c),()=>cohort(c),'button light','grupos'),
-    meeting(o),db.commercial&&o.packageLesson&&meetingForm(o),owner&&btn('Ver ficha del alumno',()=>studentDetail(owner),'button light','alumnos'),
+    !teach&&meeting(o),db.commercial&&o.packageLesson&&meetingForm(o),owner&&btn('Ver ficha del alumno',()=>{if(!pendingNotes()||confirm('¿Salir sin guardar los apuntes?'))studentDetail(owner)},'button light','alumnos'),
     !o.packageLesson&&box('subform',txt('Comparte este enlace solo con la persona titular del pedido.'),box('pills',copy,link(url,'Ver pedido'))),
     reopen&&btn('Reabrir pedido',()=>confirm('¿Reabrir la solicitud vencida?')&&act({action:'reopen',id:o.id},'Solicitud reabierta.')),
     substitutes.length>0&&box('subform',field('Candidato compatible',choice),btn('Reemplazar integrante',()=>confirm('¿Cambiar este lugar por el candidato seleccionado?')&&act({action:'replace',id:o.id,replacement:choice.value},'Integrante actualizado.'))),
