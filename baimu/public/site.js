@@ -387,6 +387,8 @@ function landing(){
  chooseSubject(subject)
  changeSlide(idx)
  watchEntrances()
+ const classes=$('#clases')
+ import('./lesson-reviews.js').then(({showReviews})=>showReviews(classes,T)).catch(()=>{})
  if(faq)faq.render()
  else if(faqPreview&&!location.hash)loadFaq().then(view=>view.open(query.get('plan')==='1')).catch(()=>toast(T('No se pudo abrir la ayuda.','Help could not load.','帮助暂时无法打开。')))
 }

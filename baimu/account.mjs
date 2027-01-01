@@ -166,6 +166,8 @@ function portalReturn(url){
    const value=dest.searchParams.get(key)
    if(value&&/^[a-z0-9]{1,10}$/.test(value))params.set(key,value)
   }
+  const focus=dest.searchParams.get('opinion')
+  if(/^(latest|[1-9]\d{12})$/.test(focus||''))params.set('opinion',focus)
   return fallback+(params.size?'?'+params:'')
  }catch{return fallback}
 }

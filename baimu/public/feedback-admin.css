@@ -1,0 +1,21 @@
+.opinion-panel,.opinion-invite{background:var(--white);border-left:4px solid var(--jade);padding:8px 15px}
+.opinion-invite{background:var(--paper);border-radius:6px}
+.opinion-panel summary,.opinion-invite summary{font-weight:700;cursor:pointer;line-height:1.35;min-height:44px;padding:11px 0}
+.opinion-panel summary .chip{margin-left:10px;vertical-align:middle;font-size:12px;padding:5px 8px}
+.opinion-panel[open],.opinion-invite[open]{padding-bottom:16px}
+.opinion-list,.opinion-row,.opinion-private,.opinion-quote{display:grid;gap:10px}
+.opinion-panel [role=status]:empty{display:none}
+.opinion-panel>[role=status]{padding:10px 0 3px;color:#145b4c}
+.opinion-list:not(:empty){margin-top:12px}
+.opinion-row{border-top:1px solid var(--stroke);padding:15px 0 3px}
+.opinion-private,.opinion-quote{padding:13px 15px;background:var(--paper);border-radius:5px;gap:6px}
+.opinion-private strong,.opinion-quote strong{font-size:13px}
+.opinion-quote{background:#edf9f5;border:1px solid #b8e5db}
+.opinion-copy,.opinion-row p{white-space:pre-wrap;overflow-wrap:anywhere}
+.opinion-copy{margin:14px 0;font-size:14px;user-select:all}
+.opinion-quote .button{justify-self:start;margin-top:7px}
+@media(max-width:520px){
+ .opinion-invite .button,.opinion-quote .button{width:100%}
+ .opinion-panel,.opinion-invite{padding-inline:12px}
+ .opinion-panel summary .chip{margin-left:6px}
+}

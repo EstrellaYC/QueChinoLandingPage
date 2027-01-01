@@ -6,6 +6,7 @@ import {emailCodesReady} from './mail-codes.mjs'
 import {setupSender} from './mail-vault.mjs'
 import {libraryRoute,libraryAccess} from './library.mjs'
 import {teacherDesk} from './teacher-desk.mjs'
+import {feedbackRoute} from './feedback.mjs'
 
 const error=status=>Response.json({error:status===503?'unavailable':'closed'},{status,headers:{'Cache-Control':'no-store'}})
 export async function app(req,env,execution={}){
@@ -13,6 +14,8 @@ export async function app(req,env,execution={}){
  if(!/^\/baimu(?:\/|$)/.test(url.pathname))return error(404)
  if(env.BAIMU_ORIGIN!==url.origin || (url.protocol!=='https:'&&url.hostname!=='127.0.0.1'))return error(403)
  try{
+  if(url.pathname==='/baimu/api/reviews')return await feedbackRoute(req,env,null)
+  if(url.pathname==='/baimu/api/feedback')return await feedbackRoute(req,env,await resolveIdentity(req,env))
   if(url.pathname==='/baimu/api/mail/setup'){
    const identity=await resolveIdentity(req,env)
    if(!identity?.admin)return error(403)

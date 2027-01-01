@@ -1,0 +1,19 @@
+.opinion-invite{margin-block:10px;font-weight:600;color:#12614e}
+.opinion legend{font-size:1.04rem}
+.opinion-scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:2px 0 6px}
+.opinion-scale label{position:relative;cursor:pointer}
+.opinion-scale input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.opinion-scale span{display:grid;place-items:center;min-height:48px;font-size:1.22rem;font-weight:700;border:1px solid var(--line);border-radius:7px;background:white}
+.opinion-scale label:hover span{border-color:#12614e;background:#ecf8f3}
+.opinion-scale input:checked+span{border-color:var(--ink);background:var(--ink);color:var(--gold)}
+.opinion-scale input:focus-visible+span{outline:3px solid #087961;outline-offset:2px}
+.opinion label small{display:block;font-weight:400}
+.opinion summary{padding-block:10px;font-weight:650;color:#12614e}
+.opinion details{border-block:1px solid var(--line)}
+.opinion-share{display:grid;gap:12px;padding:0 0 15px}
+.opinion .check{font-size:.95rem}
+.opinion-visible{background:#edf8f4;border-left:3px solid #087961;padding:11px;color:#145142;font-size:.94rem}
+.opinion .stack{margin-top:0}
+.opinion .attention{font-weight:600}
+.opinion [role=status],.opinion [role=alert]{line-height:1.45}
+@media (forced-colors:active){.opinion-scale input:checked+span{outline:3px solid Highlight;outline-offset:-4px}}

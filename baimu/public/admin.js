@@ -1,4 +1,5 @@
 import {createTeacherPanel} from './teacher-panel.js?v=clases3'
+import {feedbackPanel,feedbackInvite} from './feedback-admin.js?v=1'
 const app = document.querySelector('#app'), sheet = document.querySelector('#sheet'), notice = document.querySelector('#notice')
 const nav = {inicio:'Inicio',pedidos:'Pedidos',alumnos:'Alumnos',grupos:'Grupos',agenda:'Agenda',ajustes:'Ajustes'}
 const names = {one:'Clase individual',advice:'Asesoría',group:'Clase grupal',online:'Interpretación en línea',site:'Interpretación presencial',shop:'Cursos',fair:'Feria de Cantón',trip:'Mi primer viaje a China'}
@@ -583,6 +584,7 @@ function students(){
   for(const field of [search,course,status])field.addEventListener('input',update)
   update()
   return box('stack',box('between',txt('Clases individuales de '+privateMinutes()+' minutos · Horarios en '+db.settings.zone),link('/estudio.html?profe=1','Guía del profesor')),
+    db.commercial&&!db.beta&&feedbackPanel({el,box,txt,btn,chip,when,api,orders:db.orders}),
     box('panel',box('filters order-filters student-filters',field('Buscar',search),field('Idioma',course),field('Reservas',status)),list))
 }
 function studentDetail(s){
@@ -594,6 +596,9 @@ function studentDetail(s){
     txt(subjects[lesson.subject]+(s.zone!==db.settings.zone?' · En su horario, '+when(lesson.start,s.zone):'')),
     lesson.goal&&txt(lesson.goal),upcoming&&meeting(lesson),
     canTeach(lesson,s)&&btn('Abrir clase y avance',()=>detail(db.orders.find(o=>o.id===lesson.id)),'button yellow','next'),
+    !upcoming&&db.commercial&&!db.beta&&s.subject==='es'&&lesson.status==='confirmed'&&
+      db.orders.some(o=>o.id===lesson.id&&o.packageLesson&&o.studentId===s.id&&o.status==='paid')&&
+      btn('Ver seguimiento',()=>detail(db.orders.find(o=>o.id===lesson.id)),'button light','next'),
     upcoming&&db.commercial&&meetingForm(lesson))
   const change=()=>{
     const action=s.paused?'Reactivar':'Pausar'
@@ -773,6 +778,7 @@ function detail(o) {
   },'button light','copy')
   modal(o.name,box('between',el('h3',{},title(o)),badge(o)),
     teach&&meeting(o),
+    db.commercial&&!db.beta&&owner&&feedbackInvite({el,box,txt,btn,toast,order:o,student:owner}),
     teach&&createTeacherPanel({el,box,txt,btn,field,pick,link,when,api,levels:levels.zh,chip,order:o,owner}),
     c&&box('between',box('person',el('small',{},'Grupo actual · '+className(c)),el('strong',{},groupTime(c.start))),transferOptions(o,c)),
     demo&&c&&state(o)==='paid'&&c.status==='confirmed'&&Date.parse(c.start)>Date.now()&&

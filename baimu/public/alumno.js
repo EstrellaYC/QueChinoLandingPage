@@ -1,6 +1,7 @@
 import {icon} from './icons.js'
 import {lessonCalendar} from './lesson-calendar.js'
 import {installGuide} from './guia.js'
+import {canReview,feedbackLesson,feedbackTarget,showFeedback} from './feedback.js'
 import {accountRequest,accountViews,cleanOtp,emailChallenge,emailCountdown} from './acceso.js'
 
 const $=s=>document.querySelector(s)
@@ -25,10 +26,11 @@ const market=()=>preferred()==='es'?'intl':data?.student?.market||(data?.student
 const countChoice=[1,4,8,12].includes(Number(query.get('count')))?Number(query.get('count')):null
 const panelEntry=query.get('admin')==='1'
 const libraryEntry=query.get('library')==='1'&&!panelEntry
-let showChosenPack=!!countChoice&&!panelEntry&&!libraryEntry&&!query.has('paid')&&location.hash!=='#guia'
+const requestedFeedback=()=>!panelEntry&&!libraryEntry&&feedbackTarget(location)
+let showChosenPack=!!countChoice&&!panelEntry&&!libraryEntry&&!query.has('paid')&&location.hash!=='#guia'&&!requestedFeedback()
 const params=(language=lang)=>new URLSearchParams({lang:language,subject:preferred(),market:market(),...(panelEntry?{admin:1}:{}),...(libraryEntry?{library:1}:{}),...(countChoice?{count:countChoice}:{})}).toString()
 const libraryPath='/biblioteca.html?lang='+lang
-const portalPath=language=>'/alumno.html?'+params(language)
+const portalPath=language=>'/alumno.html?'+params(language)+(requestedFeedback()?'#opinion'+(requestedFeedback()==='latest'?'':'-'+requestedFeedback()):'')
 const studyLink=()=>'/estudio.html?'+params()
 const marketLabels={mx:T('México · MXN','Mexico · MXN','墨西哥 · MXN'),intl:T('Internacional · USD','International · USD','国际 · USD')}
 const marketName=()=>marketLabels[market()]
@@ -245,6 +247,7 @@ function access(){
  app.innerHTML=`<section id="welcome"><div class="wrap entrance"><div class="paper signin">
  <div class="guide-row"><div class="kicker">${T('Portal del alumno','Student portal','学员中心')}</div>${guideEntry()}</div>
  <h1>${portal}</h1>
+ ${requestedFeedback()?`<p class="opinion-invite">${T('¡Gracias por la clase! Entra con la cuenta que usaste para reservar y cuéntame cómo te fue.','Thanks for joining me! Sign in with the account you booked with to tell me how it went.','谢谢你来上课！请用预约时的账号登录，告诉我你的感受。')}</p>`:''}
  ${content}
  ${data.ready?'':`<p class="sales-notice">${msg.closed}</p>`}
  </div><div class="scene">${icon('pin',18)}${T('Yuyuan, Shanghái','Yuyuan, Shanghai','上海 · 豫园')}</div></div></section>
@@ -252,6 +255,14 @@ function access(){
  <p>${subject(preferred())} · ${marketName()} · ${T('Cada sesión dura '+minutes(1)+'.','Each lesson lasts '+minutes(1)+'.','每节课 '+minutes(1)+'。')}</p>
  ${taxNote()?'<p>'+taxNote()+'</p>':''}
  <div class="pricing" aria-live="polite">${availablePlans()?countOptions.map(n=>`<div class="paper" ${n===countChoice?'aria-current="true"':''}><div class="row"><b>${lessons(n)}</b><strong>${cost(data.plans[n])}</strong></div><small>${duration(n)}</small><span>${unitLabel(n)}</span></div>`).join(''):`<p>${msg.closed}</p>`}</div></div>`
+ // Social redirects drop the fragment. Forward only a validated lesson timestamp.
+ if(requestedFeedback())for(const link of app.querySelectorAll('a[data-provider]')){
+  const url=new URL(link.href)
+  const dest=new URL(location.href)
+  dest.searchParams.set('opinion',requestedFeedback())
+  url.searchParams.set('return_to',dest.pathname+dest.search)
+  link.href=url.href
+ }
  if(socialError){socialError=false;feedback(account.issues.social)}
  updateCodeClock()
 }
@@ -342,6 +353,29 @@ function addCalendar(id){
   <a class="btn ghost" href="data:text/calendar;charset=utf-8,${encodeURIComponent(event.ics)}" download="Baimu-${o.start.slice(0,10)}.ics">${T('Descargar archivo .ics','Download .ics file','下载 .ics 文件')}</a>
   </div>`)
 }
+function afterFeedback(){
+ const next=data.lessons.filter(o=>o.status==='confirmed'&&Date.parse(o.start)>Date.now()).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))[0]
+ if(next)return `<strong>${T('Nos vemos en tu próxima clase','See you at our next lesson','下次上课见')} · ${esc(when(next.start))}</strong>`
+ if(!online||!data.ready||data.calendarIssue||!data.slots?.some(start=>Date.parse(start)>Date.now()))return ''
+ if(data.student.balance>0)return action('book',bookLabel,'btn yellow','date','data-online')
+ return !pending()&&availablePlans()&&data.canBuy!==false?action('buy',T('Ver paquetes','See lesson packs','查看课时套餐'),'btn yellow','plus','data-online'):''
+}
+let feedbackId
+function openOpinion(lesson){
+ if(!canReview(data,lesson))return alertBox(T('No encuentro esa clase en este perfil. Entra con la cuenta que usaste para reservar.','This lesson isn’t in this profile. Sign in with the account used to book it.','此档案中找不到这节课。请使用预约时的账号登录。'))
+ mode='opinion'
+ feedbackId=lesson.id
+ showFeedback({lesson,T,esc,when,dialog,modal,paused:!!data.student.paused,afterSave:afterFeedback,lock:value=>{busy=value;setLocks()}})
+}
+function openFeedbackLink(){
+ const target=requestedFeedback()
+ if(!target||!data?.student||dialog.open||$('#guide')?.open||!online)return
+ const url=new URL(location.href)
+ url.searchParams.delete('opinion')
+ history.replaceState(null,'',url.pathname+url.search)
+ showChosenPack=false
+ openOpinion(feedbackLesson(data,target))
+}
 function appointments(list){
  return list.map(o=>{
   const review=o.status==='issue', meet=secureLink(o.meet)
@@ -355,6 +389,7 @@ function appointments(list){
   ${meet&&!review&&Date.parse(o.end)>Date.now()?`<a class="btn yellow" href="${meet}" target="_blank" rel="noopener noreferrer">${T('Entrar a clase','Join lesson','进入课堂')}</a>`:''}
   ${future&&!review?action('calendar',saveCalendarLabel,'plain cal-add','date',`data-id="${esc(o.id)}"`):''}
   ${future&&!review&&!o.meetingState?action('move',moveLabel,'btn ghost','',`data-id="${esc(o.id)}" data-online ${!data.ready?'data-blocked':''}`):''}
+  ${canReview(data,o)?action('opinion',data.student.paused?T('Permiso de publicación','Review permission','评价授权'):T('Mi opinión','My feedback','我的评价'),'btn ghost','',`data-id="${esc(o.id)}" aria-haspopup="dialog" data-online`):''}
   </div></article>`
  }).join('')
 }
@@ -521,6 +556,7 @@ async function reload(force=false){
     if(reset||force||codeOptionsChanged||previous.accountRef!==snapshot.accountRef||previous.loginEmail!==snapshot.loginEmail)access()
    }else if(data.student){
     dashboard()
+    openFeedbackLink()
     if(showChosenPack&&online&&!dialog.open&&!$('#guide')?.open){
      showChosenPack=false
      if(!pending()&&!data.purchases?.some(needsReview)&&!data.student.paused&&data.ready&&data.canBuy!==false&&availablePlans())plans()
@@ -528,7 +564,9 @@ async function reload(force=false){
     if(dialog.open&&mode!=='verify'){
      const newTerms=previous?.student&&mode==='buy'&&(pricesChanged(data,previous)||data.taxMode!==previous.taxMode||data.policy!==previous.policy)
      if(newTerms)alertBox(T('Las condiciones cambiaron. Revisa la compra de nuevo.','Terms changed. Please review the purchase again.','购买条件已更新，请重新确认。'))
-     if(data.student.paused||!data.ready||mode==='buy'&&(data.canBuy===false||pending()||newTerms)){
+     if(mode==='opinion'){
+      if(!data.lessons.some(o=>o.id===feedbackId&&canReview(data,o)))dialog.close()
+     }else if(data.student.paused||!data.ready||mode==='buy'&&(data.canBuy===false||pending()||newTerms)){
       dialog.close()
      }else if(mode==='calendar'){
       if(!data.lessons.some(o=>o.id===calendarLesson?.id&&o.start===calendarLesson.start&&o.end===calendarLesson.end&&o.status==='confirmed'&&Date.parse(o.start)>Date.now())){
@@ -642,6 +680,7 @@ document.addEventListener('click',async ev=>{
   case 'close':dialog.close();break
   case 'buy':plans();break
   case 'calendar':addCalendar(b.dataset.id);break
+  case 'opinion':openOpinion(data.lessons.find(o=>o.id===b.dataset.id));break
   case 'move':case 'book':reserve(b.dataset.id);await reload(true);break
  }
 })
@@ -699,6 +738,7 @@ document.addEventListener('paste',event=>{
 })
 dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()})
 dialog.addEventListener('close',()=>{
+ if(mode==='opinion'&&!dialog.open){feedbackId=null;$('#modal').replaceChildren();mode=''}
  if(mode==='verify'&&!dialog.open){clearChallenge();$('#modal').replaceChildren();mode=''}
 })
 document.documentElement.lang=lang==='zh'?'zh-CN':lang
@@ -712,6 +752,7 @@ window.addEventListener('beforeunload',event=>{
  if(savingCode){event.preventDefault();event.returnValue=true}
 })
 window.addEventListener('pagehide',()=>{
+ if(mode==='opinion'&&dialog.open){dialog.close();$('#modal').replaceChildren()}
  if(challenge){
   const form=$('#account')
   if(form?.elements.otp)form.elements.otp.value=''
@@ -725,6 +766,7 @@ window.addEventListener('pagehide',()=>{
  data=null
 })
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(challenge)updateCodeClock();reload()}})
+window.addEventListener('hashchange',openFeedbackLink)
 window.addEventListener('pageshow',ev=>{if(ev.persisted)reload()})
 window.addEventListener('focus',()=>reload())
 window.addEventListener('online',()=>reload())

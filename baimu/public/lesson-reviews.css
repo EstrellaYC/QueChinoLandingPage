@@ -1,0 +1,47 @@
+.lesson-reviews {
+ display:grid;
+ grid-template-columns:minmax(210px,1fr) minmax(0,2fr);
+ align-items:center;
+ gap:clamp(24px,5vw,76px);
+ margin-top:clamp(36px,5vw,70px);
+}
+.lesson-reviews h3 {
+ margin:0;
+ font-size:clamp(32px,3.2vw,46px);
+ text-wrap:balance;
+}
+.lesson-reviews blockquote {
+ margin:0;
+ padding:6px 0 6px clamp(18px,2.5vw,38px);
+ border-left:4px solid var(--jade);
+ font-size:clamp(18px,1.65vw,24px);
+ line-height:1.5;
+ white-space:pre-line;
+ overflow-wrap:anywhere;
+}
+.lesson-review-controls {
+ display:flex;
+ align-items:center;
+ gap:16px;
+ margin-top:18px;
+ font-size:14px;
+ font-variant-numeric:tabular-nums;
+}
+.lesson-review-controls button {
+ display:grid;
+ place-items:center;
+ width:44px;
+ height:44px;
+ border:1px solid var(--line);
+ border-radius:50%;
+ font-size:22px;
+}
+.lesson-review-controls button:is(:hover,:focus-visible) {
+ background:var(--yellow);
+ border-color:var(--yellow);
+}
+@media(max-width:760px) {
+ .lesson-reviews {grid-template-columns:minmax(0,1fr);gap:20px}
+ .lesson-reviews .kicker {margin-bottom:10px}
+ .lesson-review-controls {margin-top:12px}
+}
