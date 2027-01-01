@@ -11,13 +11,14 @@ export function feedbackInvite({el,box,txt,btn,toast,order,student}){
   if(['mx','intl'].includes(student.market))url.searchParams.set('market',student.market)
   url.hash='opinion-'+start
   const next=student.lessons.some(l=>l.status==='confirmed'&&Date.parse(l.start)>Date.now())
+  const hasCredit=student.balance>0
   const copy={
     es:['¡Gracias por la clase! ¿Cómo te sentiste? Si tienes un minuto, me encantaría saber qué te sirvió y qué cambiarías.',
-      next?'¡Nos vemos en la próxima clase!':'Si te late seguir, ahí mismo puedes elegir tu próximo horario.'],
+      next?'¡Nos vemos en la próxima clase!':hasCredit?'Cuando quieras agendar tu siguiente clase, revisa qué horarios hay en tu cuenta.':'Si te late seguir, me dará mucho gusto volver a verte en clase.'],
     en:['Thanks for joining me! How did the lesson go for you? If you have a minute, I’d love to know what helped and what you’d change.',
-      next?'See you next time!':'If you’d like to keep going, you can book another lesson on the same page.'],
+      next?'See you next time!':hasCredit?'When you’re ready for another lesson, check your account for available times.':'I’d love to see you in class again if you’d like to keep going.'],
     zh:['谢谢你来上课！这节课感觉怎么样？如果你有空，想听听你觉得哪些地方有用，还有哪些地方我可以改进。',
-      next?'下节课见！':'如果你想继续学，也可以在同一个页面预约下一节课。']
+      next?'下节课见！':hasCredit?'想约下一节课的时候，可以登录账号看看有哪些时间可选。':'如果你还想继续学，欢迎再来上课！']
   }[lang]
   const message=[copy[0],url.href,copy[1],lang==='zh'?'白暮':'Báimù'].join('\n\n')
   async function write(value,what){
