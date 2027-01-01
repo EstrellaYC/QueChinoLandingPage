@@ -51,7 +51,7 @@ export function createTeacherPanel({el,box,txt,btn,field,pick,link,when,api,leve
   function list(active='',wanted=''){
    const items=options?.[level.value]||[]
    for(const [select,value,label] of [[unit,active,'Práctica libre o diagnóstico'],[target,wanted,'Elegir según el avance']]){
-    select.replaceChildren(el('option',{value:''},label),items.map(o=>el('option',{value:o.unit},o.title)))
+    select.replaceChildren(el('option',{value:''},label),...items.map(o=>el('option',{value:o.unit},o.title)))
     if(value&&!items.some(o=>String(o.unit)===String(value)))select.append(el('option',{value},'Lección '+value))
     select.value=value||''
    }

@@ -1,4 +1,4 @@
-import {createTeacherPanel} from './teacher-panel.js?v=clases2'
+import {createTeacherPanel} from './teacher-panel.js?v=clases3'
 const app = document.querySelector('#app'), sheet = document.querySelector('#sheet'), notice = document.querySelector('#notice')
 const nav = {inicio:'Inicio',pedidos:'Pedidos',alumnos:'Alumnos',grupos:'Grupos',agenda:'Agenda',ajustes:'Ajustes'}
 const names = {one:'Clase individual',advice:'Asesoría',group:'Clase grupal',online:'Interpretación en línea',site:'Interpretación presencial',shop:'Cursos',fair:'Feria de Cantón',trip:'Mi primer viaje a China'}
