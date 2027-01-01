@@ -1,110 +1,110 @@
 {
   "instagram": {
-    "asOf": "2026-12-31",
-    "followers": 76828,
-    "posts": 940
+    "asOf": "2027-01-01",
+    "followers": 76848,
+    "posts": 946
   },
   "tiktok": {
-    "asOf": "2026-12-31",
-    "followers": 110917,
-    "likes": 4729734,
-    "videos": 1058
+    "asOf": "2027-01-01",
+    "followers": 110942,
+    "likes": 4731425,
+    "videos": 1060
   },
   "youtube": {
-    "asOf": "2026-12-31",
+    "asOf": "2027-01-01",
     "subscribers": 3750,
-    "videos": 288
+    "videos": 293
   },
   "threads": {
-    "asOf": "2026-12-31",
+    "asOf": "2027-01-01",
     "followers": 6310
   },
   "facebook": {
-    "asOf": "2026-12-31",
-    "followers": 3439
+    "asOf": "2027-01-01",
+    "followers": 3437
   },
   "douyin": {
-    "asOf": "2026-12-29",
-    "followers": 3168,
+    "asOf": "2027-01-01",
+    "followers": 3166,
     "likesApprox": 41000
   },
   "xiaohongshu": {
-    "asOf": "2026-12-31",
+    "asOf": "2027-01-01",
     "followersFloor": 10000,
     "likesSavesFloor": 10000
   },
   "instagram28": {
-    "asOf": "2026-12-31",
-    "start": "2026-12-03",
-    "end": "2026-12-30",
-    "views": 4865146,
-    "reach": 2278002,
-    "accounts_engaged": 331065,
-    "total_interactions": 441814,
-    "likes": 361564,
-    "comments": 2007,
-    "shares": 30619,
-    "saves": 38035,
-    "profile_views": 33378,
-    "website_clicks": 111,
-    "replies": 127,
-    "reels": 4761774,
-    "previousViews": 1878738
+    "asOf": "2027-01-01",
+    "start": "2026-12-04",
+    "end": "2026-12-31",
+    "views": 4950118,
+    "reach": 2307069,
+    "accounts_engaged": 329457,
+    "total_interactions": 442511,
+    "likes": 362542,
+    "comments": 2045,
+    "shares": 30185,
+    "saves": 38073,
+    "profile_views": 33816,
+    "website_clicks": 116,
+    "replies": 115,
+    "reels": 4846699,
+    "previousViews": 1789608
   },
   "instagramAudience": {
-    "asOf": "2026-12-31",
-    "base": 76828,
-    "mexico": 37889,
-    "argentina": 5406,
-    "usa": 5264,
-    "chile": 4206,
-    "colombia": 3357,
-    "ageBase": 76436,
-    "age18to24": 22190,
-    "age25to34": 31405,
-    "age35to44": 11289,
-    "men": 42440,
-    "women": 21954,
-    "unspecified": 12042
+    "asOf": "2027-01-01",
+    "base": 76848,
+    "mexico": 37922,
+    "argentina": 5425,
+    "usa": 5269,
+    "chile": 4360,
+    "colombia": 3358,
+    "ageBase": 76680,
+    "age18to24": 22204,
+    "age25to34": 31510,
+    "age35to44": 11371,
+    "men": 42628,
+    "women": 21988,
+    "unspecified": 12064
   },
   "tiktokPosts28": {
-    "asOf": "2026-12-31",
-    "start": "2026-12-03",
-    "end": "2026-12-30",
-    "videos": 54,
-    "views": 761572,
-    "likes": 53279,
-    "comments": 803,
-    "shares": 570,
-    "median": 2564.5
+    "asOf": "2027-01-01",
+    "start": "2026-12-04",
+    "end": "2026-12-31",
+    "videos": 60,
+    "views": 780696,
+    "likes": 54507,
+    "comments": 832,
+    "shares": 586,
+    "median": 2371
   },
   "youtube28": {
-    "asOf": "2026-12-30",
-    "start": "2026-11-30",
-    "end": "2026-12-27",
-    "views": 73699,
-    "minutes": 74166,
-    "likes": 1801,
-    "comments": 43,
-    "shares": 48,
-    "gained": 168,
-    "lost": 21,
-    "shorts": 55251,
-    "longForm": 18440,
-    "previousViews": 11334
+    "asOf": "2027-01-01",
+    "start": "2026-12-02",
+    "end": "2026-12-29",
+    "views": 82696,
+    "minutes": 84687,
+    "likes": 2041,
+    "comments": 49,
+    "shares": 51,
+    "gained": 178,
+    "lost": 24,
+    "shorts": 60827,
+    "longForm": 21861,
+    "previousViews": 15264
   },
   "youtubeAudience": {
-    "asOf": "2026-12-31",
-    "start": "2026-12-01",
-    "end": "2026-12-28",
-    "views": 79591,
-    "mexico": 50869,
-    "usa": 9587,
-    "argentina": 2195,
-    "spain": 1741,
-    "peru": 1850,
-    "age18to34": 41.4,
+    "asOf": "2027-01-01",
+    "start": "2026-12-02",
+    "end": "2026-12-29",
+    "views": 82696,
+    "mexico": 53390,
+    "usa": 10108,
+    "argentina": 2391,
+    "spain": 1945,
+    "peru": 1751,
+    "age18to34": 41.3,
     "women": 32.2,
-    "men": 67.8
+    "men": 67.7
   }
 }
